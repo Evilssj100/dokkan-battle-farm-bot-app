@@ -1,0 +1,16 @@
+[
+{"id":"kqk","level":1,"name":"Queen mate","goal":"mate","fen":"8/8/8/4k3/8/8/8/Q3K3 w - - 0 1","tip":"Use the queen to shrink the box the king lives in. Then bring your own king. Watch for stalemate."},
+{"id":"krk","level":1,"name":"Rook mate","goal":"mate","fen":"8/8/8/4k3/8/8/8/R3K3 w - - 0 1","tip":"The rook cuts the king off, your king walks up, and the two of them push it to the edge."},
+{"id":"kpk1","level":1,"name":"King in front of the pawn","goal":"win","fen":"4k3/8/4K3/4P3/8/8/8/8 w - - 0 1","tip":"With your king on the sixth rank in front of the pawn, you win no matter who moves."},
+{"id":"kpk2","level":2,"name":"The spare move","goal":"win","fen":"8/8/4k3/8/4K3/8/4P3/8 w - - 0 1","tip":"The kings face each other. Whoever has to move gives way, so save a pawn move for this moment."},
+{"id":"kpk3","level":2,"name":"Hold the draw","goal":"draw","fen":"8/8/4k3/8/4PK2/8/8/8 b - - 0 1","tip":"Stay in front of the pawn. When you must step back, go straight back so you can face the king again."},
+{"id":"kbbk","level":2,"name":"Two bishops mate","goal":"mate","fen":"8/8/8/4k3/8/8/8/2B1KB2 w - - 0 1","tip":"Side by side, the bishops build a wall. Push the king to an edge, then into a corner."},
+{"id":"break","level":2,"name":"The breakthrough","goal":"win","fen":"7k/ppp5/8/PPP5/8/8/8/7K w - - 0 1","tip":"Three against three. Give two pawns so that the third one runs."},
+{"id":"outside","level":2,"name":"The outside passed pawn","goal":"win","fen":"8/5pk1/6p1/8/P7/6P1/5PK1/8 w - - 0 1","tip":"The far pawn is a decoy. While the enemy king chases it, your king eats the others."},
+{"id":"lucena","level":3,"name":"Building the bridge","goal":"win","fen":"1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1","tip":"Your king is stuck in front of its pawn. Bring the rook to the fourth rank to shield it from checks."},
+{"id":"philidor","level":3,"name":"The third-rank defence","goal":"draw","fen":"4k3/7R/8/3KP3/8/8/8/1r6 b - - 0 1","tip":"Keep your rook on your third rank until the pawn steps forward, then check from behind."},
+{"id":"vidmar","level":3,"name":"His ending against Vidmar","goal":"win","game":"vidmar1927","fen":"r2r2k1/1b3pp1/5n1p/p3p3/Pp2P3/1B2BP1P/1P4P1/R3R1K1 w - - 0 25","tip":"You are a pawn up. Trade pieces, bring the king, make a passed pawn."},
+{"id":"majority","level":3,"name":"His ending against Marshall","goal":"win","game":"marshall1909","fen":"3r2k1/p4p1p/4b1p1/1p6/2p1B3/P1R1P1P1/1P3P1P/6K1 b - - 0 26","tip":"You have three pawns against two on the queenside. Get the rook active, then roll them."},
+{"id":"buried","level":3,"name":"The buried bishop","goal":"win","game":"winter1919","fen":"rr6/8/2pbkp2/ppp1p1p1/P3P3/1P1P1PB1/R1P2PK1/R7 b - - 1 23","tip":"White's bishop is locked in on g3. Open the queenside, where you are effectively a piece up."},
+{"id":"kingwalk","level":4,"name":"The king walk","goal":"win","game":"tartakower1924","fen":"5k2/p1p4R/1pr5/3p1pP1/P2P1P2/2P2K2/8/8 w - - 0 35","tip":"Your pawns are under attack. Think about where your king wants to be, not what you might lose."}
+]

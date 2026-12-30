@@ -1,0 +1,317 @@
+{
+ "tartakower1924": {
+  "title": "The king walk",
+  "intro": "New York, 1924. Capablanca reaches a rook ending and then lets pawns go, one of them with check, so that his king can walk to the front. It is the most quoted ending he ever played.",
+  "lesson": "In rook endings, an active king and rook are worth more than a pawn or two.",
+  "notes": {
+   "14w Rfb1": "A quiet move with a point: Black must now worry about the b-file and the pawn push a5.",
+   "27w h5": "The pawn opens the h-file for the rook. The file leads to the seventh rank.",
+   "30w Rh7": "The rook is on the seventh rank and will not be moved from it.",
+   "35w Kg3": "The key move of the game. He lets the c-pawn go with check, because the king is heading for h4, g5 and f6.",
+   "38w Kg5": "Two pawns given, and the king is where he wants it.",
+   "39w Kf6": "He does not take the f-pawn. It shields his king from checks along the file.",
+   "45w g7+": "The king, rook and pawn now work as one team."
+  }
+ },
+ "marshall1918": {
+  "title": "Calm under fire",
+  "intro": "New York, 1918. Marshall springs a pawn sacrifice that now carries his name, the Marshall Attack. Capablanca has to solve it at the board.",
+  "lesson": "Take each threat as it comes. When the attack runs out, the extra material decides.",
+  "notes": {
+   "10w Nxe5": "He takes the pawn, knowing a prepared attack is coming.",
+   "15w d4": "With pieces hanging near his king, he opens his own bishop's path.",
+   "16w Re2": "The rook stays out of the way and still covers the second rank.",
+   "21w Bd2": "Development first. Black's attackers are now getting in each other's way.",
+   "28w b4": "His queenside pawns roll while Black's pieces are stuck on the other wing.",
+   "35w b7": "The passed pawn does the rest.",
+   "36w Bxf7+": "Mate is forced from here."
+  }
+ },
+ "bernstein1914": {
+  "title": "The quiet killer on b2",
+  "intro": "Moscow, 1914. An exhibition game with one of the most famous last moves in chess.",
+  "lesson": "Count the defenders of the back rank before you grab anything.",
+  "notes": {
+   "15b c4": "He gives himself a loose-looking pawn in return for active pieces.",
+   "22b c3": "The pawn that looked weak is now a passed pawn on the sixth rank... and bait.",
+   "26b Rc5": "He invites White to win the pawn.",
+   "29b Qb2": "White cannot take: 30.Qxb2 Rd1 is mate. Everything else loses the rook."
+  }
+ },
+ "bernstein1911": {
+  "title": "The answer to a doubter",
+  "intro": "San Sebastián, 1911, his first great international event. He was 22 and he won the tournament. This attack came in the first round.",
+  "lesson": "When your opponent's queen goes pawn-hunting, bring your pieces to the king.",
+  "notes": {
+   "18w Nf5": "The knight takes the best square on the board.",
+   "23w Neg3": "Pawns on a2 and c2 may go. The black queen is now a long way from her king.",
+   "28w Nfxg7": "The defences break. The knight cannot be taken without the king being hunted.",
+   "31w Nxf6+": "Each knight move comes with a threat."
+  }
+ },
+ "nimzo1914": {
+  "title": "A pawn for open files",
+  "intro": "St Petersburg, 1914. He lets a pawn go in the opening and gets no quick attack for it, only open lines and lasting pressure.",
+  "lesson": "Open files and active rooks can be worth more than a pawn.",
+  "notes": {
+   "10b Qd7": "The pawn on a7 is left to its fate. In return the a and b-files open for Black's rooks.",
+   "14b Rfe8": "No hurry at all. Every piece gets its best square first.",
+   "18b Nc4": "The knight presses on b2, exactly where the open file points.",
+   "22b Reb8": "Now both rooks have their files.",
+   "23b Rb4": "More pressure on the same weak points."
+  }
+ },
+ "marshall1909": {
+  "title": "The pawn majority",
+  "intro": "Match against Marshall, New York, 1909. Capablanca, aged 20, won the match by a wide margin. This game shows how to use an extra pawn on one side of the board.",
+  "lesson": "Trade pieces, then turn the queenside majority into a passed pawn.",
+  "notes": {
+   "18b b5": "The majority starts to move: more pawns than White on this side.",
+   "20b Rfd8": "The only open file belongs to Black.",
+   "24b Qe5": "He is happy to trade queens. The pawn majority matters more with fewer pieces.",
+   "26b Rd1+": "The rook lands behind White's position and never leaves.",
+   "31b b3": "The pawns push the white pieces back.",
+   "34b b2": "The passed pawn costs White a piece."
+  }
+ },
+ "lasker1921g10": {
+  "title": "One weak pawn",
+  "intro": "Havana, 1921, the tenth game of the World Championship match. Lasker is left with an isolated pawn. Capablanca blocks it, trades pieces, and wins slowly.",
+  "lesson": "First stop the weak pawn, then trade pieces, then attack it.",
+  "notes": {
+   "17b Nxd5": "A piece settles in front of the isolated pawn. Now it can never advance.",
+   "23b Rd5": "Blockade.",
+   "25b Nf5": "The knight eyes d4.",
+   "30b Qb4": "White has to watch weak points on both sides of the board.",
+   "33b Qxd2": "Queens off. The weaknesses stay on.",
+   "35b Rb6": "A second target: the b-pawn.",
+   "44b Rxb3": "The pawn falls, and he takes his time from here."
+  }
+ },
+ "winter1919": {
+  "title": "The buried bishop",
+  "intro": "Hastings, 1919. By move 15 a white bishop is locked behind its own pawns, and Capablanca plays the rest of the game as if he were a piece ahead.",
+  "lesson": "If one enemy piece is shut out, open the game on the other side.",
+  "notes": {
+   "10b g5": "The start of the plan. The bishop will have nowhere to live.",
+   "12b Bg4": "He trades the pieces that could free the bishop.",
+   "15b f6": "The door is shut. The bishop on g3 can only look at pawns.",
+   "16b a5": "All the play is now on the queenside, far from that bishop.",
+   "23b c4": "The break. In practice Black is fighting with an extra piece."
+  }
+ },
+ "nimzo1927": {
+  "title": "Nothing left to move",
+  "intro": "New York, 1927. Only the queens and rooks are left, and White slowly runs out of safe moves.",
+  "lesson": "Restrict first. A player with no good moves will make a bad one.",
+  "notes": {
+   "14b Nc6": "Simple development against White's loose centre.",
+   "17b h5": "He fixes White's kingside pawns.",
+   "27b Rc4": "The rook uses the open file and leans on White's pawns.",
+   "36b Rcxd4": "He trades at the right moment and keeps the open lines.",
+   "41b Qc1": "The queen goes round behind the pawns.",
+   "46b Rf1": "White has pieces on the board and no safe move. He resigned."
+  }
+ },
+ "spielmann1927": {
+  "title": "Pawns that cannot be caught",
+  "intro": "New York, 1927. Capablanca leaves a bishop to be taken and trusts his queenside pawns.",
+  "lesson": "A pair of far-advanced passed pawns can outweigh a piece.",
+  "notes": {
+   "15w Qa5": "The queen freezes Black's queenside.",
+   "17w a4": "He attacks the pawn chain at its root.",
+   "18w axb5": "The bishop on g5 is left hanging. The pawns matter more.",
+   "20w bxa6": "Now count how many moves the a-pawn needs."
+  }
+ },
+ "vidmar1927": {
+  "title": "A clean conversion",
+  "intro": "New York, 1927. A short tactic wins a pawn, and then every trade brings the win closer.",
+  "lesson": "Ahead by a pawn, trade pieces and head for a passed pawn.",
+  "notes": {
+   "16w Nfxe5": "The little combination: the d-pawn will win the piece back.",
+   "18w d6": "This is the point of taking on e5.",
+   "22w cxb4": "Leaves him with the healthier pawns.",
+   "27w Kf2": "With queens off, the king walks to the centre.",
+   "32w Rd8+": "Trading rooks makes the extra pawn count for more."
+  }
+ },
+ "mattison1929": {
+  "title": "No squares for the knight",
+  "intro": "Carlsbad, 1929. A win in 20 moves with hardly a threat until the end.",
+  "lesson": "Pressure on pinned and overworked pieces wins without fireworks.",
+  "notes": {
+   "13w Rfd1": "Every white piece is now in play. Black's queenside is still at home.",
+   "16w Bf3": "The bishop joins the pressure on the knights at d5 and c6.",
+   "20w Bxc6": "Black loses a piece and resigned."
+  }
+ },
+ "steiner1933": {
+  "title": "Living chess",
+  "intro": "Los Angeles, 1933, played with people as the pieces. Two rook sacrifices end in mate.",
+  "lesson": "When the king is out in the open, look only at checks and captures.",
+  "notes": {
+   "13w Qg4+": "The king's pawn cover is broken, so every check matters.",
+   "17w Rxf6": "The first rook opens the king's last shelter.",
+   "24w Rxc6+": "The second rook goes, and it is mate next move.",
+   "25w Qb4": "Mate."
+  }
+ },
+ "levenfish1935": {
+  "title": "Still dangerous at 46",
+  "intro": "Moscow, 1935. White's knight on b6 cramps Black, and the game ends with a direct attack.",
+  "lesson": "A strong knight on one side makes the attack on the other side work.",
+  "notes": {
+   "13w a5": "The pawn takes the b6-square away from Black for good.",
+   "21w Nb6": "The knight cannot be driven off.",
+   "23w Rc4": "The rook uses the fourth rank to reach the kingside too.",
+   "28w fxe5": "He lets Black attack the queen, because his own attack is faster.",
+   "29w Rc8+": "The rook arrives with check."
+  }
+ },
+ "fonaroff1918": {
+  "title": "The little combination",
+  "intro": "New York, 1918. A short tactic of the kind he loved. Black's reply on move 18 lets it work.",
+  "lesson": "See the final fork first, then look for the moves that reach it.",
+  "notes": {
+   "13w Nf5": "The knight's best square, near the king.",
+   "17w Rxd6": "He starts a sequence that depends on a knight check on h6.",
+   "20w Nh6+": "A check that sets up the fork on f7.",
+   "21w Qxe5": "The queen is only lent.",
+   "22w Nxf7+": "The fork wins the queen back, with a piece as interest."
+  }
+ },
+ "villegas1914": {
+  "title": "Offering the queen",
+  "intro": "Buenos Aires, 1914. He offers his queen twice. The second time a pawn does the talking.",
+  "lesson": "A far-advanced passed pawn makes tactics appear.",
+  "notes": {
+   "17w Ne5": "His queen on e3 can be attacked. He has seen further.",
+   "25w Rc1": "The rook goes behind the pawn that will win the game.",
+   "27w c5": "This creates the passed pawn.",
+   "30w c6": "One step from trouble for Black.",
+   "33w Qxd6": "Queen for rook, because the pawn cannot be stopped.",
+   "34w c7": "It will promote."
+  }
+ },
+ "blanco1913": {
+  "title": "The knight on e5",
+  "intro": "Havana, 1913. He controls e5 with a knight, then with a rook, and wins on the weak squares.",
+  "lesson": "Pick one strong square and keep it.",
+  "notes": {
+   "7w Ne5": "The knight takes the central square at once.",
+   "12w Qh3": "A threat that makes Black weaken e6.",
+   "16w Re2": "Doubling rooks on the file where Black is weak.",
+   "20w Rxe5": "One piece leaves e5 and another takes over.",
+   "27w Bd5": "The pinned bishop is attacked again and again.",
+   "33w Rxe6": "The weak point collapses."
+  }
+ },
+ "burn1911": {
+  "title": "An extra pawn, step by step",
+  "intro": "San Sebastián, 1911. He wins a pawn early and turns it into a kingside pawn advance.",
+  "lesson": "An extra pawn wins by moving, so make a passed pawn with it.",
+  "notes": {
+   "15w Nd5": "The knight's jump opens the position for his bishops.",
+   "20w Qe4": "One move, two threats: the check on h7 and the bishop on b4.",
+   "32w Bxe6": "He gives up a bishop to leave Black with weak pawns.",
+   "38w g4": "The kingside majority begins to roll.",
+   "46w g6": "The pawns are too far up the board to stop."
+  }
+ },
+ "corzo1901": {
+  "title": "The boy from Havana",
+  "intro": "Havana, 1901. A match against the Cuban champion, Juan Corzo, played around Capablanca's 13th birthday.",
+  "lesson": "Even in a sharp game he is already thinking about the ending.",
+  "notes": {
+   "28w e6": "The pawn gives up its life to open the long diagonal.",
+   "29w Qxb5": "He gives up the queen for a stream of threats.",
+   "30w d5+": "A discovered check that wins the material back.",
+   "41w d7": "One pawn holds down Black's whole army.",
+   "49w Kc3": "The ending is won, and the king does the work."
+  }
+ },
+ "janowski1916": {
+  "title": "An ending from move ten",
+  "intro": "New York, 1916. The queens leave on move 6. He turns doubled pawns into a strength and squeezes for forty moves.",
+  "lesson": "Make one plan and give every piece a part in it.",
+  "notes": {
+   "10b Bd7": "A famous retreat. The bishop will support the pawn push b5, and then the knight will land on c4.",
+   "17b b5": "The doubled pawns take control of c4.",
+   "18b Nc4": "The plan is complete. White has to trade and fix Black's pawns.",
+   "25b h6": "Having tied White down on one side, he opens the other.",
+   "27b Rg8": "The second front.",
+   "35b Be4+": "The bishop reaches the best square on the board."
+  }
+ },
+ "alekhine1927g3": {
+  "title": "His first win of the 1927 match",
+  "intro": "Buenos Aires, 1927, the third game of the match in which he lost the title. A pinned knight starts the trouble for Black.",
+  "lesson": "A pin is a target. Attack the pinned piece again.",
+  "notes": {
+   "10w Nb5": "The knight heads for c7 and d6.",
+   "14w b4": "A pawn offered to pull the bishop off its post.",
+   "15w Rxc6": "The exchange sacrifice wins two pieces for a rook.",
+   "28w Be5": "The bishop aims at the king.",
+   "32w Nxg7": "The defences are gone."
+  }
+ },
+ "reti1928": {
+  "title": "Eighteen moves",
+  "intro": "Berlin, 1928. Réti grabs a rook in the corner and never gets his pieces out.",
+  "lesson": "Development is worth more than a rook that is stuck in the corner.",
+  "notes": {
+   "10b b5": "He hits the bishop and ignores the threats to f6 and c6. He has counted further.",
+   "15b O-O-O": "The rook on h8 is abandoned. Every other black piece is ready.",
+   "16b Ne5": "The threat is against the king.",
+   "18b Qh3": "White cannot stop mate."
+  }
+ },
+ "rubinstein1911": {
+  "title": "How Rubinstein beat him",
+  "intro": "San Sebastián, 1911, his only loss in the tournament. Study it from his side: where did it slip?",
+  "lesson": "Check loose pieces before you move the queen.",
+  "notes": {
+   "14b Qxf6": "The problem starts here. Rubinstein finds a deep combination.",
+   "15b Qh6": "It seems to win a piece. White's king step on the next move changes everything."
+  }
+ },
+ "lasker1914": {
+  "title": "How Lasker beat him",
+  "intro": "St Petersburg, 1914. Capablanca needed only a draw to stay ahead. Lasker took the queens off early and squeezed.",
+  "lesson": "One knight on a hole like e6 can win a game alone.",
+  "notes": {
+   "11b f6": "This gives White time for f5.",
+   "13b Bb7": "After this, White's knight reaches e6 and stays there.",
+   "21b Ba8": "Compare this bishop with the knight on e6."
+  }
+ },
+ "reti1924": {
+  "title": "The end of the streak",
+  "intro": "New York, 1924. Réti's modern opening brings Capablanca his first loss in eight years.",
+  "lesson": "Even he lost his way when he opened the position with pieces unready.",
+  "notes": {
+   "18b N6d7": "The position opens while Black's pieces are not ready for it.",
+   "20b Qxc4": "He takes a pawn, and the d-file belongs to White."
+  }
+ },
+ "alekhine1927g1": {
+  "title": "The first crack",
+  "intro": "Buenos Aires, 1927, the opening game of the title match. Alekhine had never beaten him before this.",
+  "lesson": "A small slip against a prepared opponent is enough.",
+  "notes": {
+   "16w Rac1": "This allows a small tactic on c2.",
+   "43w h5": "Black's next move ends it."
+  }
+ },
+ "botvinnik1938": {
+  "title": "How Botvinnik beat him",
+  "intro": "AVRO, 1938. Capablanca wins a pawn on the wing while White builds in the centre. The finish is one of the great combinations.",
+  "lesson": "Before taking a pawn on the edge, look at the centre.",
+  "notes": {
+   "19b Qxa4": "The queen goes for a pawn far away. White's centre pawns start to move.",
+   "29b Qe7": "It looks solid. White's next move, Ba3, pulls the queen away.",
+   "30b Qxa3": "He must take, and the king is left alone."
+  }
+ }
+}
