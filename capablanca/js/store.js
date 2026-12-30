@@ -68,7 +68,7 @@ async function push() {
     if (snap.metadata?.fromCache && !snap.exists) { dirty = true; return }
     if (snap.exists) S = merge(S, JSON.parse(JSON.stringify(snap.data())))
     await ref.set(JSON.parse(JSON.stringify(trim(S))))
-    where = 'your Claude account'
+    where = self.claude.place || 'your Claude account'
   } catch (e) { if (e?.code === 'unavailable' || e?.code === 'resource_exhausted') { dirty = true; timer = setTimeout(push, 20000 + Math.random() * 9000) } else { ref = null; where = 'this browser' } }
   finally { busy = false }
 }
@@ -85,7 +85,7 @@ export async function connect() {
     if (!db || !id) return
     const r = db.doc(`data/users/${id}/progress`), snap = await r.get()
     if (snap.exists) S = merge(S, JSON.parse(JSON.stringify(snap.data())))
-    ref = r; where = 'your Claude account'
+    ref = r; where = self.claude.place || 'your Claude account'
     if (Object.keys(S.days).length) save(); else listeners.forEach(f => f())
   } catch { /* stay local */ }
 }

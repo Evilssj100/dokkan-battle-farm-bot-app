@@ -1,0 +1,5 @@
+{
+  "RT_GROUP_ICON": { "APP": { "0000": "icon.png" }, "#3": { "0000": "icon.png" } },
+  "RT_MANIFEST": { "#1": { "0409": { "identity": { "name": "ThinkLikeCapablanca", "version": "1.0.0.0" }, "description": "Think like Capablanca", "minimum-os": "win10", "execution-level": "as invoker", "ui-access": false, "auto-elevate": false, "dpi-awareness": "per monitor v2", "long-path-aware": true, "use-common-controls-v6": true } } },
+  "RT_VERSION": { "#1": { "0000": { "fixed": { "file_version": "1.0.0.0", "product_version": "1.0.0.0" }, "info": { "0409": { "FileDescription": "Think like Capablanca", "ProductName": "Think like Capablanca", "FileVersion": "1.0.0", "ProductVersion": "1.0.0", "OriginalFilename": "Think like Capablanca.exe", "LegalCopyright": "Contains Stockfish.js (GPL v3); see README" } } } } }
+}

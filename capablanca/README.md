@@ -22,6 +22,17 @@ It is a static site with no build step and no server code. It is separate from t
 Then open http://localhost:8000. Opening `index.html` directly from disk does not work, because
 browsers block modules and workers on `file://`.
 
+## Windows program
+
+`desktop/` wraps the site in a single `.exe` that works without internet. It uses the Edge WebView2 runtime that comes
+with Windows 11 and nearly all Windows 10 PCs, and offers to install it if it is missing. It needs Go and go-winres:
+
+    go install github.com/tc-hib/go-winres@v0.3.3
+    capablanca/desktop/build.sh            # -> desktop/dist/Think like Capablanca.exe
+
+Progress is kept in `%APPDATA%\Think like Capablanca\progress.json`, with the previous copy beside it. The program is not
+code-signed, so Windows warns about an unknown publisher the first time.
+
 ## Layout
 
 | Path | What it is |
@@ -39,6 +50,7 @@ browsers block modules and workers on `file://`.
 | `js/fx.js` | Impact effects, sounds, the combo counter, and sending a wrong move back |
 | `js/store.js` | Saved progress |
 | `data/` | Generated: games with engine scores, endings, and the book's positions |
+| `desktop/` | The Windows program around the site |
 | `tools/` | Source games and notes, and the scripts that generate `data/` |
 
 ## Rebuild the games
@@ -76,4 +88,5 @@ Of the 27 annotated games, 24 match that collection move for move. Three 1914 an
 - chess.js (`vendor/chess.js`), BSD 2-Clause.
 - Piece drawings (`vendor/pieces.svg`) by Colin M.L. Burnett (Cburnett), CC BY-SA 3.0.
 - Game collection: PGN Mentor.
-- Fonts: Saira Extra Condensed and Saira Semi Condensed, loaded from Google Fonts, SIL Open Font License.
+- Fonts: Saira Extra Condensed and Saira Semi Condensed, SIL Open Font License. Loaded from Google Fonts on the web, and included in the Windows program.
+- Wails (`desktop/`), MIT.
