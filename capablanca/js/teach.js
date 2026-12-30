@@ -73,19 +73,19 @@ export function demo(board, panel, g, from, to, { round, rounds, his, done, open
   const card = (title, name, text, n) => { panel.innerHTML = `<p class="crumb">${rounds ? `Round ${round} of ${rounds}` : esc(g.title || '')} <span>Watch him</span></p><h1 class="big${/^\d/.test(title) ? ' mv' : ''}">${title}</h1><p class="ideaname">${name}</p><p class="lead" role="status">${text}</p><div class="dots" aria-hidden="true">${his.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div><div class="row"><button type="button" class="btn go" data-t="next">Next</button><button type="button" class="quiet" data-t="pause" aria-pressed="${paused}">${paused ? 'Resume' : 'Pause'}</button><button type="button" class="quiet" data-t="end">${last}</button></div>` }
   const click = e => { const k = e.target.closest('[data-t]')?.dataset.t; if (k === 'next') { paused = false; skip?.() } if (k === 'pause') { paused = !paused; e.target.textContent = paused ? 'Resume' : 'Pause'; e.target.setAttribute('aria-pressed', paused) } if (k === 'end') finish() }
   const finish = () => { if (dead) return; stop(); done() }
-  const stop = () => { dead = true; panel.removeEventListener('click', click) }
-  panel.addEventListener('click', click)
+  const tap = board.onTap, stop = () => { dead = true; board.onTap = tap; panel.removeEventListener('click', click) }
+  panel.addEventListener('click', click); board.onTap = () => { if (!dead) { paused = false; skip?.() } } // tap the board for the next move
   ;(async () => {
     if (opening && !quietFx()) { card('Watch first', 'The opening, fast', 'This is how they got here.', 0); for (let k = 0; k < opening; k++) { board.set(g.fens[k + 1], { flip, last: g.mv[k], slide: true }); if (k % 2) snd('back'); await nap(150); if (dead) return } }
-    board.set(g.fens[from], { flip, last: g.mv[from - 1] }); card(round > 1 ? `Round ${round}` : 'Watch first', `${total} moves, then you play them`, round > 1 ? 'He shows you the next moves. Look for the idea, not the notation.' : 'He shows you the moves and what each one is for. Then it is your turn.', 0); await nap(2300)
+    board.set(g.fens[from], { flip, last: g.mv[from - 1] }); card(round > 1 ? `Round ${round}` : 'Watch first', `${total} moves, then you play them`, round > 1 ? 'He shows you the next moves. Look for the idea, not the notation.' : 'He shows you the moves and what each one is for. Then it is your turn.', 0); await nap(1500)
     let n = 0
     for (; p <= to; p++) {
       if (dead) return
       if (g.a[p]) {
         const q = item(g, p), t = tellMove(q), idea = ideaOf(q); n++
-        card(`${moveNo(p)} ${esc(q.his)}`, esc(t.name), esc(t.text), n); board.set(g.fens[p], { flip, arrows: [{ from: t.m.from, to: t.m.to, kind: 'his' }] }); await nap(620); if (dead) return
+        card(`${moveNo(p)} ${esc(q.his)}`, esc(t.name), esc(t.text), n); board.set(g.fens[p], { flip, arrows: [{ from: t.m.from, to: t.m.to, kind: 'his' }] }); await nap(420); if (dead) return
         board.set(g.fens[p + 1], { flip, last: t.m }); await board.strike(t.m, 1.15); if (dead) return; mark(board, idea, t.m.to); await nap(1500 + Math.min(4200, t.text.length * 38))
-      } else { board.set(g.fens[p + 1], { flip, last: g.mv[p] }); await board.strike(g.mv[p]); await nap(520) }
+      } else { board.set(g.fens[p + 1], { flip, last: g.mv[p] }); await board.strike(g.mv[p]); await nap(320) }
     }
     if (!dead) { snd('ok', 3); finish() }
   })()

@@ -1,8 +1,12 @@
 # Think like Capablanca
 
 A chess trainer built around the games of José Raúl Capablanca. One 60-minute session a day:
-recall (7), a fight (20), quiet rest (10), an ending or a sparring game (10), a memory
-exercise (8), look back (5). There is also a 20-minute day.
+recall (7), your chapter (20), quiet rest (10), a fight, sparring game or ending (13), a memory
+exercise (5), look back (5). There is also a 20-minute day.
+
+The front page is a book: 24 chapters in five parts. A chapter has six pages (see it, pick it, find it,
+faster, mix it, the test). Eight of ten on the test opens the next chapter, and you can take the test at once if you
+already know the idea. A passed chapter comes back after 1, 3 and 10 days; three clean refreshes lock it in.
 
 Each of his games is a fight. He shows a short round of moves with the idea drawn on the board, then you
 play that round. A rematch on a later day is without help. A training rating rises with right answers;
@@ -23,6 +27,7 @@ browsers block modules and workers on `file://`.
 | Path | What it is |
 |---|---|
 | `js/app.js` | Pages, the one-hour plan, the training clock |
+| `js/book.js` | The book: chapters, pages, tests, refreshes, weak spots |
 | `js/core.js` | The "what did he play?" question and its feedback |
 | `js/play.js` | Fights (his games), endings, sparring |
 | `js/teach.js` | Rounds he shows you, ideas drawn on the board, "tap it" follow-ups |
@@ -33,7 +38,7 @@ browsers block modules and workers on `file://`.
 | `js/lens.js` | Rules that name the idea behind a move |
 | `js/fx.js` | Impact effects, sounds, the combo counter, and sending a wrong move back |
 | `js/store.js` | Saved progress |
-| `data/` | Generated: games with engine scores, and endings |
+| `data/` | Generated: games with engine scores, endings, and the book's positions |
 | `tools/` | Source games and notes, and the scripts that generate `data/` |
 
 ## Rebuild the games
@@ -48,6 +53,19 @@ The full collection (`data/more.json`) comes from https://www.pgnmentor.com/play
     node tools/collection.mjs Capablanca.pgn parts 4
     LIGHT=1 DEPTH=12 ENGINES=1 node tools/build.mjs parts/part0.pgn parts/out0.json   # and part1 to part3
     node tools/merge.mjs data/more.json parts/out*.json
+
+## Rebuild the lessons
+
+`data/book.json` holds the 1,452 positions of the book, with every legal move scored so the app can answer without waiting for
+an engine. 50 come from resigned games that the engine played on, and 54 are generated pawn endings; the app labels both.
+Run the numbered steps of one line at the same time to save time:
+
+    node tools/book.mjs pick work.json                                  # positions by theme, from the games
+    node tools/book.mjs finish 0 3 f0.json                              # also 1 and 2: play resigned games out
+    node tools/book.mjs pawns pawns.json 1                              # generated pawn endings
+    node tools/book.mjs mix work.json work2.json pawns.json f0.json f1.json f2.json
+    node tools/book.mjs score work2.json 0 4 out0.json                  # also 1 to 3
+    node tools/book.mjs join data/book.json out0.json out1.json out2.json out3.json
 
 Of the 27 annotated games, 24 match that collection move for move. Three 1914 and 1918 exhibition games
 (Bernstein, Villegas, Fonaroff) are not in it, so their moves are unconfirmed.

@@ -8,7 +8,8 @@ export const nextTitle = r => TITLES.find(([x]) => x > r)
 const E = () => st.S_().elo ||= { r: 800, n: 0, peak: 800, hist: {}, t: 0 }
 export const rating = () => Math.round(E().r)
 // how hard is a position? quiet moves are harder than captures; several good moves make it easier
-export function levelOf({ his, list, quiz, ply = 20, seen }, winp) {
+export function levelOf({ his, list, quiz, ply = 20, seen, level }, winp) {
+  if (level) return level
   const top = winp(list[0][1]), good = list.filter(x => top - winp(x[1]) <= 3).length, quiet = !/[x+#]/.test(his)
   return Math.max(500, Math.min(2500, 1180 + (quiet ? 170 : -130) + (quiz ? 170 : 0) + Math.min(200, ply * 3) - (good - 1) * 95 - (seen ? 330 : 0)))
 }
@@ -35,5 +36,5 @@ export function chip(d = 0) {
 }
 function promoted(t) {
   document.querySelector('.promoted')?.remove(); const e = document.createElement('div'); e.className = 'promoted'; e.setAttribute('role', 'status'); e.innerHTML = `<p>Promoted</p><strong>${t}</strong>`
-  document.body.append(e); import('./fx.js').then(f => f.snd('ko')); setTimeout(() => e.remove(), 2600)
+  document.body.append(e); import('./fx.js').then(f => f.snd('ko')); setTimeout(() => e.remove(), 1900)
 }

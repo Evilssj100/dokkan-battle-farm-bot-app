@@ -76,10 +76,10 @@ export function rush(m) {
     if (!live) return; live = false; const best = q.list.find(l => l[0] === q.his)[1], mine = q.list.find(l => l[0] === x.san), ok = x.san === q.his || mine && winp(best) - winp(mine[1]) <= 3, now = q
     const c = new Chess(q.fen); c.move(x.san); b.set(c.fen(), { last: x }); await b.strike(x, ok ? 1.35 : 1); if (dead) return
     st.logAnswer({ v: ok ? (x.san === q.his ? 3 : 2) : 0, conf: 2, tags: q.tags }); rate(levelOf(q, winp), ok ? (x.san === q.his ? 3 : 2) : 0, 1)
-    if (ok) { hits++; combo++; top = Math.max(top, combo); const p = 100 * mult(); pts += p; left = Math.min(TIME, left + 2); b.flash('ok'); b.fx.pop(x.to, '+' + p, combo % 3 === 0 ? 'crit' : ''); snd('ok', combo); if (combo % 3 === 0 && combo <= 12) b.fx.banner(`Power x${mult()}`, 'quick'); draw(); side(); await wait(520) }
+    if (ok) { hits++; combo++; top = Math.max(top, combo); const p = 100 * mult(); pts += p; left = Math.min(TIME, left + 2); b.flash('ok'); b.fx.pop(x.to, '+' + p, combo % 3 === 0 ? 'crit' : ''); snd('ok', combo); if (combo % 3 === 0 && combo <= 12) b.fx.banner(`Power x${mult()}`, 'quick'); draw(); side(); await wait(230) }
     else {
-      lives--; combo = 0; miss.push(now); st.schedule(st.S_().rev, now.key, false); b.flash('no'); b.ring(x.to, 'no'); snd('no'); b.fx.pop(x.to, 'Miss', 'hurt'); draw(); await wait(480); if (dead) return
-      const h = new Chess(now.fen).move(now.his); b.set(now.fen, { arrows: [{ from: h.from, to: h.to, kind: 'his' }] }); panel.innerHTML = `<h1 class="big mv">${esc(now.his)}</h1><p class="lead">That was the strike.</p>`; await wait(1250)
+      lives--; combo = 0; miss.push(now); st.schedule(st.S_().rev, now.key, false); b.flash('no'); b.ring(x.to, 'no'); snd('no'); b.fx.pop(x.to, 'Miss', 'hurt'); draw(); await wait(200); if (dead) return
+      const h = new Chess(now.fen).move(now.his); b.set(now.fen, { arrows: [{ from: h.from, to: h.to, kind: 'his' }] }); panel.innerHTML = `<h1 class="big mv">${esc(now.his)}</h1><p class="lead">That was the strike. Tap the board to go on.</p>`; await wait(1250)
     }
     next()
   }

@@ -1,6 +1,9 @@
 // Impact: particles, trails, shakes, sounds, and the switches under the board.
 import * as st from './store.js'
-export const wait = ms => new Promise(r => setTimeout(r, ms))
+// every pause in the app goes through wait(), so one tap on the board can end them all
+const pend = new Set(); let fast = 0
+export const wait = ms => new Promise(r => { const end = () => { clearTimeout(t); pend.delete(end); r() }, t = setTimeout(end, ms < 600 && Date.now() < fast ? 0 : ms); pend.add(end) })
+export const hurry = () => { const n = pend.size; if (n) fast = Date.now() + 90; for (const f of [...pend]) f(); return n > 0 } // the short steps that follow are skipped too, explanations are not
 const still = matchMedia('(prefers-reduced-motion: reduce)')
 export const quietFx = () => still.matches || !!st.cur.calm
 const BLUE = '#2f6bff', RED = '#ff2440', WHITE = '#ffffff', INK = '#12080b', M = 70 // canvas margin around the board
@@ -25,6 +28,7 @@ export function snd(kind, n = 0) {
     const up = 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21][Math.max(0, Math.min(n, 10) - 1)] / 12)
     if (kind === 'move') { noise(0, .06, .16, 1800); tone(150, 0, .09, 'triangle', .14, 80) }
     if (kind === 'cap') { noise(0, .2, .34, 4200); tone(120, 0, .24, 'sine', .3, 42) }
+    if (kind === 'pick') tone(420, 0, .035, 'triangle', .05, 520)
     if (kind === 'back') tone(120, 0, .09, 'triangle', .1, 170)
     if (kind === 'no') { noise(0, .16, .2, 900); tone(150, 0, .3, 'sawtooth', .06, 60) }
     if (kind === 'ok') { tone(392 * up, .02, .14, 'square', .035); tone(588 * up, .09, .26, 'triangle', .1) } // climbs with your run
@@ -83,14 +87,14 @@ export function chain(ok) {
   return c.now
 }
 const SW = { tgt: ['Targets', () => st.cur.tgt !== false], ctl: ['Control', () => !!st.cur.ctl], snd: ['Sound', () => !st.cur.mute], fx: ['Effects', () => !st.cur.calm] }
-export function controls(board, withChain) {
+export function controls(board, withChain, only) { // only: which switches to offer; without 'tgt' and 'ctl' the board gives nothing away
   const box = document.createElement('div'); box.className = 'under-board'; board.fx = new Fx(board)
   box.innerHTML = withChain ? '<div class="chain"></div>' : ''
   const tools = board.host.closest('.play')?.querySelector('.tools') || (() => { const t = document.createElement('div'); t.className = 'tools'; (board.host.closest('.play') || board.host.parentNode).append(t); return t })()
-  tools.insertAdjacentHTML('afterbegin', `<div class="switches" role="group" aria-label="Board view">${Object.entries(SW).map(([k, [t, on]]) => `<button type="button" data-w="${k}" aria-pressed="${on()}">${t}</button>`).join('')}</div><p class="key"></p>`)
+  tools.insertAdjacentHTML('afterbegin', `<div class="switches" role="group" aria-label="Board view">${Object.entries(SW).filter(([k]) => !only || only.includes(k)).map(([k, [t, on]]) => `<button type="button" data-w="${k}" aria-pressed="${on()}">${t}</button>`).join('')}</div><p class="key"></p>`)
   const sync = () => {
     document.documentElement.classList.toggle('calm', !!st.cur.calm)
-    board.ctl = SW.ctl[1](); board.tgt = SW.tgt[1](); for (const b of tools.querySelectorAll('[data-w]')) b.setAttribute('aria-pressed', SW[b.dataset.w][1]())
+    board.ctl = !only && SW.ctl[1](); board.tgt = !only && SW.tgt[1](); for (const b of tools.querySelectorAll('[data-w]')) b.setAttribute('aria-pressed', SW[b.dataset.w][1]())
     tools.querySelector('.key').innerHTML = [board.tgt && 'Lines show what you attack. A crosshair marks a piece you can win or hit hard.', board.ctl && '<i class="k1"></i>your squares <i class="k2"></i>theirs'].filter(Boolean).join(' ')
   }
   if (withChain) board.host.after(box); sync(); if (withChain) chain()
@@ -103,8 +107,8 @@ export function controls(board, withChain) {
 // play a move out, let the counterattack land, then send everything back. fens[i] is the position before moves[i]
 export async function sendBack(board, fens, moves, alive = () => true) {
   const last = moves.at(-1); board.flash('no'); board.ring(moves[0].to, 'no'); snd('no')
-  await wait(moves.length > 1 ? 340 : 520); if (!alive()) return false
-  if (moves.length > 1) { board.set(fens[2], { last }); await board.strike(last, 1.5); if (!alive()) return false; board.fx?.banner('Countered', 'bad'); board.ring(last.to, 'no'); await wait(900); if (!alive()) return false }
-  for (let i = moves.length - 1; i >= 0; i--) { board.set(fens[i], {}); board.slide(moves[i].to, moves[i].from, 230); snd('back'); await wait(250); if (!alive()) return false }
+  await wait(moves.length > 1 ? 110 : 260); if (!alive()) return false
+  if (moves.length > 1) { board.set(fens[2], { last }); await board.strike(last, 1.5); if (!alive()) return false; board.fx?.banner('Countered', 'bad'); board.ring(last.to, 'no'); await wait(430); if (!alive()) return false }
+  for (let i = moves.length - 1; i >= 0; i--) { board.set(fens[i], {}); board.slide(moves[i].to, moves[i].from, 130); snd('back'); if (i) await wait(110); if (!alive()) return false }
   return true
 }

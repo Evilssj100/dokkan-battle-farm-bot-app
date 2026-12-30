@@ -2,7 +2,7 @@
 // per-person storage (when the page runs on claude.ai) so it follows you to other devices.
 const KEY = 'capablanca.v1', DAY = 864e5
 export const today = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
-const midnight = days => { const d = new Date(); d.setHours(4, 0, 0, 0); d.setDate(d.getDate() + days); return +d } // "due" flips at 4 am
+export const midnight = days => { const d = new Date(); d.setHours(4, 0, 0, 0); d.setDate(d.getDate() + days); return +d } // "due" flips at 4 am
 export const GAPS = [1, 3, 7, 21, 60, 150]
 const blank = () => ({
   v: 1, plan: 'hour', prior: 0,
@@ -21,6 +21,8 @@ const blank = () => ({
   rush: { best: 0, n: 0, t: 0 },
   elo: { r: 800, n: 0, peak: 800, hist: {}, t: 0 }, // training rating
   spar: { level: 2, w: 0, l: 0, d: 0, t: 0 },
+  book: {},      // chapter -> {p: pages done, pass, lock, due, n, ok, seen, fix, t}
+  pages: {},     // day -> pages finished
   games: {},     // finished guess-the-move games: id -> {best, n, t}
 })
 let S = blank(), ref = null, timer = 0, busy = false, dirty = false
@@ -45,6 +47,8 @@ function merge(a, b) {
   o.chain = { now: a.chain?.now || 0, best: Math.max(a.chain?.best || 0, b.chain?.best || 0) }
   { const x = a.elo || {}, y = b.elo || {}, e = (y.t || 0) > (x.t || 0) ? y : x; o.elo = { ...blank().elo, ...e, peak: Math.max(x.peak || 0, y.peak || 0, 800), hist: { ...x.hist, ...y.hist, ...e.hist } } }
   o.rush = { best: Math.max(a.rush?.best || 0, b.rush?.best || 0), n: Math.max(a.rush?.n || 0, b.rush?.n || 0), t: Math.max(a.rush?.t || 0, b.rush?.t || 0) }
+  o.book = {}; for (const k of new Set([...Object.keys(a.book || {}), ...Object.keys(b.book || {})])) { const x = a.book?.[k] || {}, y = b.book?.[k] || {}, e = (y.t || 0) > (x.t || 0) ? y : x; o.book[k] = { ...x, ...y, ...e, p: Math.max(x.p || 0, y.p || 0), lock: Math.max(x.lock || 0, y.lock || 0), pass: Math.min(x.pass || 9e15, y.pass || 9e15) % 9e15, n: Math.max(x.n || 0, y.n || 0), ok: Math.max(x.ok || 0, y.ok || 0) } }
+  o.pages = { ...a.pages }; for (const d in b.pages || {}) o.pages[d] = Math.max(o.pages[d] || 0, b.pages[d])
   o.prior = Math.max(a.prior || 0, b.prior || 0)
   return o
 }
@@ -92,7 +96,7 @@ export const dayOf = d => S.days[d] || { n: 0, his: 0, good: 0, conf: {}, ex: [0
 // one answered position. v: 3 his move, 2 as good, 1 playable, 0 loses ground
 export function logAnswer({ v, conf, tags }) {
   const d = day(); d.n++; if (v === 3) d.his++; if (v >= 2) d.good++
-  const c = d.conf[conf] ||= [0, 0]; c[0]++; if (v >= 2) c[1]++
+  if (conf) { const c = d.conf[conf] ||= [0, 0]; c[0]++; if (v >= 2) c[1]++ }
   for (const t of tags || []) { const h = S.habits[t] ||= [0, 0]; h[0]++; if (v >= 2) h[1]++ }
   save()
 }

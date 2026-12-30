@@ -27,7 +27,7 @@ export function think(fen, { depth = 12, multipv = 1, ms = 0, skill = 20 } = {})
       const L = []
       listen = l => {
         const m = l.match(/ multipv (\d+) score (cp|mate) (-?\d+).* pv (.+)$/)
-        if (m && !/bound/.test(l)) L[m[1] - 1] = { cp: m[2] === 'cp' ? +m[3] : (+m[3] > 0 ? 1 : -1) * (10000 - Math.abs(+m[3])), pv: m[4].trim().split(' ') }
+        if (m && !/bound/.test(l)) L[m[1] - 1] = { d: +l.match(/ depth (\d+)/)[1], cp: m[2] === 'cp' ? +m[3] : (+m[3] > 0 ? 1 : -1) * (10000 - Math.abs(+m[3])), pv: m[4].trim().split(' ') }
         if (l.startsWith('bestmove')) { listen = null; const r = L.filter(Boolean); r.best = l.split(' ')[1]; res(r) }
       }
       w.postMessage(`setoption name MultiPV value ${multipv}`); w.postMessage(`setoption name Skill Level value ${skill}`)
@@ -37,6 +37,12 @@ export function think(fen, { depth = 12, multipv = 1, ms = 0, skill = 20 } = {})
   queue = job.catch(() => {}); return job
 }
 export function cancel() { gen++; w?.postMessage('stop') }
+// score every legal move while the player is still thinking; take() hands over what is known so far
+export function warm(fen) {
+  const n = new Chess(fen).moves().length, job = think(fen, { depth: 12, multipv: n, ms: 7000 }); job.catch(() => {})
+  let done = null; job.then(r => { done = r }).catch(() => {})
+  return { take: async () => { if (!done) w?.postMessage('stop'); const r = await job; return new Map(r.map(x => [toSan(fen, x.pv, 1)[0], { cp: x.cp, d: x.d, pv: x.pv }])) }, stop: () => { if (!done) w?.postMessage('stop') } }
+}
 export const uci = u => ({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] })
 export function toSan(fen, line, n = 4) { const c = new Chess(fen), o = []; for (const u of line.slice(0, n)) { try { o.push(c.move(uci(u)).san) } catch { break } } return o }
 // score of a move for the player who makes it

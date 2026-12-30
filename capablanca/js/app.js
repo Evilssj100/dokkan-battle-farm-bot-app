@@ -1,8 +1,9 @@
 // Router, the one-hour session, and the training clock.
-import { $, esc, D, loadData, loadRest, item, fromKey, Ask, st, plural, habit, shuffle, versus, moveNo } from './core.js'
+import { $, esc, D, loadData, loadRest, loadBook, fromKey, Ask, st, plural, habit, shuffle, versus, moveNo } from './core.js'
 import { loadPieces } from './board.js'
 import { cancel, engine } from './engine.js'
-import { games, endings, spar, weighIn, nextFight } from './play.js'
+import { games, endings, spar } from './play.js'
+import { book, bookDue } from './book.js'
 import { chip } from './elo.js'
 import { rush, freshFight } from './fight.js'
 import { memory } from './memory.js'
@@ -11,35 +12,35 @@ import { habits, progress, method } from './pages.js'
 const PLANS = {
   hour: [
     { id: 'recall', min: 7, name: 'Recall', go: 'today', what: 'Positions you have seen before, from memory.' },
-    { id: 'games', min: 20, name: 'The fight', go: 'games', what: 'He shows you a round, then you play it. Then the next one.' },
+    { id: 'book', min: 20, name: 'Your chapter', go: 'book', what: 'The next pages of the book. Every position answered at once.' },
     { id: 'rest', min: 10, name: 'Corner break', go: 'rest', what: 'Ten quiet minutes away from the screen. This is when it sinks in.' },
-    { id: 'endings', min: 10, name: 'Ending or game', go: 'endings', what: 'Play it out against the engine.' },
-    { id: 'memory', min: 8, name: 'Memory', go: 'memory', what: 'A different memory exercise each day.' },
+    { id: 'play', min: 13, name: 'Play', go: 'games', what: '' },
+    { id: 'memory', min: 5, name: 'Memory', go: 'memory', what: 'A different memory exercise each day.' },
     { id: 'reflect', min: 5, name: 'Look back', go: 'reflect', what: 'Write down what you remember, then stop.' }],
   short: [
-    { id: 'recall', min: 6, name: 'Recall', go: 'today', what: 'Positions you have seen before.' },
-    { id: 'games', min: 10, name: 'The fight', go: 'games', what: 'Half a game is fine.' },
+    { id: 'recall', min: 5, name: 'Recall', go: 'today', what: 'Positions you have seen before.' },
+    { id: 'book', min: 11, name: 'Your chapter', go: 'book', what: 'Two or three pages.' },
     { id: 'reflect', min: 4, name: 'Look back', go: 'reflect', what: 'Write down what you remember, then stop.' }],
 }
 export const plan = () => {
-  const p = PLANS[st.S_().plan] || PLANS.hour, even = new Date().getDate() % 2 === 0
-  // on your first day there is nothing to recall yet, so the fight gets that time
+  const p = PLANS[st.S_().plan] || PLANS.hour, turn = [['The fight', 'games', 'Take his side in a real game, round by round.'], ['Sparring', 'spar', 'A game against the engine. Use what the book taught you.'], ['An ending', 'endings', 'Play it out against the engine.']][Math.floor(new Date().setHours(12) / st.DAY) % 3]
+  // on your first day there is nothing to recall yet, so the book gets that time
   const old = Object.entries(st.S_().days).some(([d, x]) => d < st.today() && x.n)
-  return p.filter(s => old || s.id !== 'recall').map(s => (!old && s.id === 'games' ? { ...s, min: s.min + p[0].min } : s)).map(s => s.id === 'endings' ? { ...s, name: even ? 'Sparring' : 'An ending', go: even ? 'spar' : 'endings', areas: ['endings', 'spar'] } : { ...s, areas: [s.id] })
+  return p.filter(s => old || s.id !== 'recall').map(s => (!old && s.id === 'book' ? { ...s, min: s.min + p[0].min } : s)).map(s => s.id === 'play' ? { ...s, name: turn[0], go: turn[1], what: turn[2], areas: ['games', 'endings', 'spar'] } : s.id === 'recall' && bookDue()[0] ? { ...s, go: `book-${bookDue()[0].id}-keep`, areas: ['recall'] } : { ...s, areas: [s.id] })
 }
 const spent = s => s.areas.reduce((x, a) => x + st.minutes(st.today(), a), 0)
 const skipped = s => st.dayOf(st.today()).skip?.includes(s.id)
 const done = s => spent(s) >= s.min - .05 || skipped(s)
 export const nextStep = () => plan().find(s => !done(s))
 
-const VIEWS = { today, rush, games, endings, spar, memory, habits, progress, method, rest, reflect }
-const NAV = [['today', 'Today'], ['games', 'Fights'], ['rush', 'Rush'], ['endings', 'Endings'], ['spar', 'Spar'], ['memory', 'Memory'], ['habits', 'Habits'], ['progress', 'Progress']]
+const VIEWS = { book, today, rush, games, endings, spar, memory, habits, progress, method, rest, reflect }
+const NAV = [['book', 'Book'], ['today', 'Today'], ['games', 'Fights'], ['rush', 'Rush'], ['endings', 'Endings'], ['spar', 'Spar'], ['memory', 'Memory'], ['progress', 'Progress']]
 const AREA = { rush: 'recall', games: 'games', endings: 'endings', spar: 'spar', memory: 'memory', reflect: 'reflect' }
 let area = null, leave = null, route = ''
 export const setArea = a => { area = a }
 
 function open() {
-  const h = location.hash.slice(1); const [name, ...rest] = h.split('-'), r = VIEWS[name] ? name : 'today'
+  const h = location.hash.slice(1); const [name, ...rest] = h.split('-'), r = VIEWS[name] ? name : 'book'
   leave?.(); leave = null; cancel(); area = AREA[r] || null; route = r
   for (const a of document.querySelectorAll('nav a')) a.hash === '#' + r ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
   $('nav a[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
@@ -89,10 +90,10 @@ function today(m) {
     $('[data-more]', m).onclick = e => { e.preventDefault(); m.innerHTML = ''; area = 'recall'; run() }
     return
   }
-  let end; run(); return () => end?.()
+  run()
   function run() {
-    if (!queue.length) { const f = nextFight(), g = st.cur.guess && D.by[st.cur.guess.id] || f.g; area = null; end = weighIn(m, g, f.again || undefined) } else drill(m, queue, {
-      title: due.length ? `Recall: ${plural(due.length, 'position')} due` : 'Recall: games you have fought',
+    if (!queue.length) { area = null; m.innerHTML = `<div class="page" style="padding-bottom:0"><h1>Nothing to recall yet</h1><p class="lead">Positions you miss come back here on later days. Today the book gets that time.</p><a class="btn go" href="#book">Open the book</a></div>` } else drill(m, queue, {
+      title: due.length ? `Recall: ${plural(due.length, 'position')} due` : 'Recall: positions you have met',
       finish: ok => `<h2>Recall is done</h2><p>You found ${ok} on the first try. The ones you missed come back tomorrow.</p>${nextStep() ? `<a class="btn go" href="#${(nextStep().id === 'recall' ? plan()[1] : nextStep()).go}">Next: ${(nextStep().id === 'recall' ? plan()[1] : nextStep()).name}</a>` : ''}`,
     })
     m.insertAdjacentHTML('beforeend', `<section class="page plan"><h1>${st.S_().plan === 'short' ? 'A short day' : 'One hour, then stop'}</h1>
@@ -111,7 +112,7 @@ function rest(m) {
   m.innerHTML = `<div class="page rest"><h1>Corner break</h1><p class="lead">Leave the screen. Sit, walk slowly or look out of a window. No phone, no news, no chess videos.</p><p id="clock" role="timer">10:00</p><p><button type="button" class="btn" id="rs">Start the rest</button> <button type="button" class="quiet" id="rx">Skip it</button></p><p class="soft">People who rest quietly after learning tend to forget less than people who go straight to another demanding task.</p></div>`
   const paint = () => {
     const left = c.rest ? Math.max(0, c.rest - Date.now()) : MIN * 6e4; $('#clock', m).textContent = `${left / 6e4 | 0}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`; $('#rs', m).hidden = !!c.rest
-    if (c.rest && !left) { c.rest = 0; st.saveCur(); st.addTime('rest', Math.max(0, MIN * 60 - st.minutes(st.today(), 'rest') * 60)); clearInterval(t); const n = nextStep(); m.innerHTML = `<div class="page rest"><h1>Rest is over</h1><p class="lead">Notice what you still remember from the game.</p>${n ? `<a class="btn" href="#${n.go}">Next: ${n.name}</a>` : ''}</div>`; hour() }
+    if (c.rest && !left) { c.rest = 0; st.saveCur(); st.addTime('rest', Math.max(0, MIN * 60 - st.minutes(st.today(), 'rest') * 60)); clearInterval(t); const n = nextStep(); m.innerHTML = `<div class="page rest"><h1>Rest is over</h1><p class="lead">Notice what you still remember from your chapter.</p>${n ? `<a class="btn" href="#${n.go}">Next: ${n.name}</a>` : ''}</div>`; hour() }
   }
   $('#rs', m).onclick = () => { c.rest = Date.now() + MIN * 6e4; st.saveCur(); paint() }
   $('#rx', m).onclick = () => { c.rest = 0; const d = st.S_().days[st.today()] ||= { n: 0, his: 0, good: 0, conf: {}, ex: [0, 0], time: {} }; (d.skip ||= []).push('rest'); st.save(); go(nextStep()?.go || 'today') }
@@ -147,10 +148,11 @@ async function start(prev) {
   $('nav').innerHTML = NAV.map(([h, t]) => `<a href="#${h}">${t}</a>`).join('')
   try { await Promise.all([loadPieces(), loadData()]) } catch (e) { $('main').innerHTML = '<div class="page"><h1>The games did not load</h1><p>Check your connection and reload the page.</p></div>'; console.error(e); return }
   // wait for the full collection only when something on screen needs it
-  const S = st.S_(), need = [...st.due(S.rev).filter(k => !S.own[k]).map(k => k.slice(0, k.lastIndexOf(':'))), st.cur.guess?.id, location.hash.split('-')[2]].some(id => id && !D.by[id])
+  const S = st.S_(), bk = loadBook(); if (st.due(S.rev).some(k => k[0] === '@') || st.cur.run) await bk.catch(() => {})
+  const need = [...st.due(S.rev).filter(k => !S.own[k] && k[0] !== '@').map(k => k.slice(0, k.lastIndexOf(':'))), st.cur.guess?.id, location.hash.split('-')[2]].some(id => id && !D.by[id])
   const rest = loadRest(); if (need) await rest; else rest.then(() => { if (location.hash === '#games') open() })
   addEventListener('hashchange', open); open()
-  st.connect().then(() => { hour(); chip(); if (['progress', 'habits'].includes(route)) open() })
+  st.connect().then(() => { hour(); chip(); if (['progress', 'habits'].includes(route) || location.hash.length < 2 || location.hash === '#book') open() })
 }
 self.claude?.hot?.snapshot?.(() => ({ cur: st.cur }))
 self.claude?.hot?.ready ? self.claude.hot.ready(start) : start(self.claude?.hot?.data)

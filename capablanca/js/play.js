@@ -7,7 +7,7 @@ import { controls, sendBack, snd, wait, quietFx } from './fx.js'
 import { freshFight, rank, shownRank, rankOf } from './fight.js'
 import { rating, bump, rateGame, fmt } from './elo.js'
 import { demo } from './teach.js'
-import { go } from './app.js'
+import { go, nextStep } from './app.js'
 
 const foeOf = g => (g.side === 'w' ? g.black : g.white)
 const shell = (m, extra = '', foot = '') => { m.insertAdjacentHTML('beforeend', `<div class="play"><div class="stage"><div id="bd"></div>${extra}</div><section class="panel"><p id="stepdone" class="stepdone" hidden></p><div id="ask"></div></section><div class="tools">${foot}</div></div>`); return [$('#bd', m), $('#ask', m)] }
@@ -84,7 +84,7 @@ function guess(m, g) {
     stop = demo(ask.board, panel, g, from, his.at(-1), {
       round: k + 1, rounds, his, opening: prev === undefined && k === 0 ? his[0] : 0, done: async () => {
         stop = null; R.seen = R.i; st.saveCur(); panel.innerHTML = `<p class="crumb">Round ${k + 1} of ${rounds} <span>Your turn</span></p><h1 class="big">Your turn</h1><p class="lead">Same position. Play his ${plural(his.length, 'move')}.</p>`
-        for (let p = Math.min(his.at(-1), his[0] + 14); p > his[0]; p--) { if (!here()) return; ask.board.set(g.fens[p], { flip: g.side === 'b' }); await wait(quietFx() ? 0 : 55) }
+        for (let p = Math.min(his.at(-1), his[0] + 14); p > his[0]; p--) { if (!here()) return; ask.board.set(g.fens[p], { flip: g.side === 'b' }); await wait(quietFx() ? 0 : 30) }
         if (here()) { ask.board.fx.banner('Your turn'); pose(his[0]) }
       },
     })
@@ -97,7 +97,7 @@ function guess(m, g) {
     ask.board.set(g.fens[prev + 1], { flip: g.side === 'b', last: g.mv[prev], slide: true }) // his move, then the reply
     ask.panel.innerHTML = `<p class="crumb">${esc(g.title || versus(g))}</p><h2>${esc(foeOf(g))} hits back</h2>`
     const r = g.mv[p - 1]
-    setTimeout(async () => { if (!here()) return; if (p - 1 > prev) { ask.board.set(g.fens[p], { last: r }); await ask.board.strike(r) } if (here()) pose(p) }, 420)
+    setTimeout(async () => { if (!here()) return; if (p - 1 > prev) { ask.board.set(g.fens[p], { last: r }); await ask.board.strike(r) } if (here()) pose(p) }, 200)
   }
   const finish = () => {
     const pct = R.n ? Math.round(R.his / R.n * 100) : 0, old = st.S_().games[g.id], rec = { best: Math.max(pct, old?.best || 0), n: (old?.n || 0) + 1, t: Date.now() }
@@ -105,7 +105,7 @@ function guess(m, g) {
     st.S_().games[g.id] = rec; st.save(); C.guess = null; st.saveCur(); const v = ask.fight.verdict, won = v !== 'Not this time', gain = bump((show ? 8 : 15) + (R.f.ko ? 5 : 0)), r = show ? shownRank(pct) : rank(pct)
     ask.board.set(g.fens.at(-1), { flip: g.side === 'b', last: g.mv.at(-1) }); ask.board.fx.banner(v, 'ko' + (won ? '' : ' bad')); if (won) snd('ko')
     panel.innerHTML = `<div class="result"><strong class="rank r${r}">${r}</strong><div><h1>${v}</h1><p>${R.f.pts.toLocaleString()} points${R.f.downs ? `, knocked down ${plural(R.f.downs, 'time')}` : ''}. <span class="rt up">${fmt(gain)} rating</span></p></div></div><p>${pct}% his moves: you matched ${R.his} of ${R.n}. The real game ended ${esc(score(g))}.</p>${g.lesson ? `<p class="note"><b>What to keep:</b> ${esc(g.lesson)}</p>` : ''}
-      <p>${R.miss.length ? `${plural(R.miss.length, 'position')} will come back tomorrow in Recall.` : 'Nothing to repeat. That is rare.'}${show ? ' The rematch comes tomorrow, without help. That one can earn an S.' : ''}</p><div class="row"><a class="btn go" href="#rest">Corner break</a><a class="quiet" href="#games-replay-${g.id}">Replay with notes</a><a class="quiet" href="#games">More fights</a></div>`
+      <p>${R.miss.length ? `${plural(R.miss.length, 'position')} will come back tomorrow in Recall.` : 'Nothing to repeat. That is rare.'}${show ? ' The rematch comes tomorrow, without help. That one can earn an S.' : ''}</p><div class="row"><a class="btn go" href="#${nextStep()?.go || 'book'}">${nextStep() ? `Next: ${nextStep().name}` : 'Back to the book'}</a><a class="quiet" href="#games-replay-${g.id}">Replay with notes</a><a class="quiet" href="#games">More fights</a></div>`
   }
   $('.tools', m).insertAdjacentHTML('beforeend', '<button type="button" class="quiet" id="quit">Leave the fight</button>')
   $('#quit', m).onclick = () => { C.guess = null; st.saveCur(); go('games') }
@@ -183,7 +183,7 @@ function ending(m, e) {
 }
 
 export function spar(m, sub) {
-  const S = st.S_(), C = st.cur; let c, lv, you, alive = true
+  const S = st.S_(), C = st.cur; let c, lv, you, alive = true, stop = null
   const book = () => { const h = c.history(), n = h.length; if (n > 17) return null; const o = D.games.filter(g => g.a[n] && h.every((s, i) => g.san[i] === s)).map(g => g.san[n]); return o.length ? o[Math.random() * o.length | 0] : null }
   if (!C.spar) {
     const [bd, panel] = shell(m); const b = new Board(bd, {}); b.set(new Chess().fen(), {})
@@ -192,8 +192,8 @@ export function spar(m, sub) {
       <label for="lv">Level <output id="lo">${L.n}. ${L.name}</output></label><input id="lv" type="range" min="1" max="8" value="${L.n}">
       <p class="soft">Win and the level goes up. Lose twice in a row and it comes down.</p><div class="row"><button class="btn go" data-c="w">Play White</button><button class="btn" data-c="b">Play Black</button></div>`
     $('#lv', panel).oninput = e => { const l = LEVELS[e.target.value - 1]; $('#lo', panel).textContent = `${l.n}. ${l.name}`; st.S_().spar.level = l.n; st.S_().spar.t = Date.now(); st.save() }
-    panel.onclick = e => { const k = e.target.closest('[data-c]')?.dataset.c; if (!k) return; C.spar = { you: k, lv: st.S_().spar.level, san: [] }; st.saveCur(); m.innerHTML = ''; spar(m) }
-    return
+    panel.onclick = e => { const k = e.target.closest('[data-c]')?.dataset.c; if (!k) return; C.spar = { you: k, lv: st.S_().spar.level, san: [] }; st.saveCur(); m.innerHTML = ''; stop = spar(m) }
+    return () => stop?.() // leaving the page must also end a game started from here
   }
   const R = C.spar; you = R.you; lv = LEVELS[R.lv - 1]; c = new Chess(); R.san.forEach(s => c.move(s))
   const [bd, panel] = shell(m), b = new Board(bd, { onMove: x => mine(x.san) }); controls(b)
@@ -212,7 +212,7 @@ export function spar(m, sub) {
       const was = at, stood = 100 - winp(e0.cp); let x = ''; gauge(stood)
       if (my && slip?.n === n) { if (stood >= slip.w - 6) { x = 'You punished the slip.'; b.fx.pop(my.to, 'Punished', 'crit'); snd('crit'); if (!R.tb) bump(4) } else x = 'They slipped and you let it go. Look for checks and captures first.' }
       else if (my && was - stood > 14) { x = 'That gave ground. Steady.'; b.fx.pop(my.to, 'Ouch', 'hurt') }
-      slip = null; const known = book(), s = known || await reply(c, lv); await wait(200); if (!same(n)) return
+      slip = null; const known = book(), s = known || await reply(c, lv); await wait(120); if (!same(n)) return
       const mv = c.move(s); keep(); b.set(c.fen(), { live: true, flip: you === 'b', last: mv }); const hit = b.strike(mv); if (c.isGameOver()) { await hit; return end() } say(`${esc(mv.san)}. Your move`, x)
       const [e1] = await think(c.fen(), { depth: 9 }); if (!same(n + 1)) return
       let now = winp(e1.cp); gauge(now); if (known || now - stood < 14 || now < 52) return

@@ -1,6 +1,7 @@
 // The chessboard: click or drag to move, slides pieces, draws arrows and marks.
 import { Chess } from '../vendor/chess.js'
 import { cur } from './store.js'
+import { snd, wait, hurry } from './fx.js'
 const localCalm = () => !!cur.calm
 const F = 'abcdefgh', calm = matchMedia('(prefers-reduced-motion: reduce)')
 const PN = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }
@@ -27,7 +28,8 @@ export class Board {
     this.sqs.innerHTML = o.join(''); this.el = {}; for (const e of this.sqs.children) this.el[e.dataset.sq] = e
   }
   // put a position on the board. live: may the user move? last: {from,to} to mark (and slide)
-  set(fen, { live = false, flip = this.flip, last = null, slide = false, hide = false, arrows = [], marks = {} } = {}) {
+  set(fen, { live = false, flip = this.flip, last = null, slide = false, hide = false, arrows = [], marks = {}, fresh = false } = {}) {
+    if (fresh) this.freshAt = Date.now() // a new question: a tap that skipped the last one must not pick up a piece here
     if (flip !== this.flip) { this.flip = flip; this.grid() }
     if (fen === this.fen) slide = false // already there: do not play the same move twice
     this.fen = fen; this.live = live; this.sel = null; this.promo.hidden = true; this.chess = fen && !hide ? new Chess(fen, { skipValidation: true }) : null
@@ -51,12 +53,12 @@ export class Board {
   async strike(m, power = 1) {
     const p = this.el[m.to]?.querySelector('.pc'); if (!p) return
     const dropped = this.dropped; this.dropped = false; const mine = m.color === (this.flip ? 'b' : 'w'), foe = m.color === 'w' ? 'b' : 'w'
-    if (!this.fx || calm.matches || localCalm()) { if (!dropped) this.slide(m.from, m.to); await new Promise(r => setTimeout(r, 190)); this.fx?.impact(m.to, m.captured ? foe : null, power, mine); return }
+    if (!this.fx || calm.matches || localCalm()) { if (!dropped) this.slide(m.from, m.to, 130); await wait(dropped ? 0 : 130); this.fx?.impact(m.to, m.captured ? foe : null, power, mine); return }
     let ghost; if (m.captured && !dropped) { p.insertAdjacentHTML('beforebegin', piece(foe, m.captured)); ghost = p.previousElementSibling }
-    const a = this.el[m.from].getBoundingClientRect(), b = this.el[m.to].getBoundingClientRect(), x = dropped ? 0 : a.left - b.left, y = dropped ? 0 : a.top - b.top, T = dropped ? 90 : 240
+    const a = this.el[m.from].getBoundingClientRect(), b = this.el[m.to].getBoundingClientRect(), x = dropped ? 0 : a.left - b.left, y = dropped ? 0 : a.top - b.top, T = dropped ? 50 : mine ? 130 : 190 // your own move lands almost at once
     p.style.zIndex = 8; p.animate([{ transform: `translate(${x}px,${y}px) scale(${dropped ? 1.35 : 1})` }, { transform: `translate(${x * .88}px,${y * .88}px) scale(1.38)`, offset: .4, easing: 'cubic-bezier(.75,0,1,.6)' }, { transform: 'none' }], { duration: T })
     if (!dropped) this.fx.trail(m.from, m.to, mine)
-    await new Promise(r => setTimeout(r, T - 10)); ghost?.remove(); p.style.zIndex = ''; this.fx.impact(m.to, m.captured ? foe : null, power, mine)
+    await wait(T - 10); ghost?.remove(); p.style.zIndex = ''; this.fx.impact(m.to, m.captured ? foe : null, power, mine)
   }
   // thin lines to every enemy piece you attack; a crosshair on the ones you can win
   paintTargets() {
@@ -102,7 +104,7 @@ export class Board {
   select(sq) {
     for (const e of Object.values(this.el)) e.classList.remove('sel', 'dot', 'cap')
     this.sel = null; if (!sq) return false; const t = this.targets(sq); if (!t.length) return false
-    this.sel = sq; this.el[sq].classList.add('sel'); for (const m of t) this.el[m.to].classList.add(m.captured ? 'cap' : 'dot'); return true
+    snd('pick'); this.sel = sq; this.el[sq].classList.add('sel'); for (const m of t) this.el[m.to].classList.add(m.captured ? 'cap' : 'dot'); return true
   }
   async go(from, to) {
     const t = this.targets(from).filter(m => m.to === to); if (!t.length) return false
@@ -120,7 +122,7 @@ export class Board {
     const sq = e.target.closest('.sq')?.dataset.sq; if (!sq || e.button) return
     this.cursor = sq
     if (this.onPick) return this.onPick(sq)
-    if (!this.live) return
+    if (!this.live) { if (!hurry()) this.onTap?.(); else { let n = 0; const t = setInterval(() => { if (this.live || ++n > 12) { clearInterval(t); if (this.live && !this.sel && Date.now() - (this.freshAt || 0) > 250) this.select(sq) } }, 15) } return } // a tap skips whatever is playing
     if (this.sel && this.sel !== sq && this.targets(this.sel).some(m => m.to === sq)) { this.go(this.sel, sq); return }
     const was = this.sel === sq; if (!this.select(sq)) return
     e.preventDefault(); this.host.focus({ preventScroll: true })
