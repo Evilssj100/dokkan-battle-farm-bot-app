@@ -1,6 +1,7 @@
 // Habits, progress, and the reasons behind the design.
 import { $, esc, D, st, plural, HABITS, fromKey, shuffle, habit } from './core.js'
 import { drill, setArea } from './app.js'
+import { TITLES, HIM, rating, titleOf, nextTitle, chip } from './elo.js'
 
 export function habits(m, id) {
   const h = habit(id), S = st.S_()
@@ -21,7 +22,11 @@ export function progress(m) {
   for (const [, d] of days) { for (const k in d.conf) { conf[k][0] += d.conf[k][0]; conf[k][1] += d.conf[k][1] } ex[0] += d.ex?.[0] || 0; ex[1] += d.ex?.[1] || 0 }
   const pc = (a, b) => (b ? Math.round(a / b * 100) + '%' : 'None yet'), at = x => Math.min(100, x / SLOW * 100), sure = conf[3][0] >= 8 ? conf[3][1] / conf[3][0] : null
   const rs = Object.entries(S.ratings).filter(([, r]) => !r.gone).sort((a, b) => a[1].day < b[1].day ? 1 : -1)
+  const E = S.elo, r = rating(), nx = nextTitle(r), wk = Object.entries(E.hist).filter(([d]) => d < st.today(Date.now() - 6 * st.DAY)).sort().at(-1)?.[1] ?? 800
   m.innerHTML = `<div class="page"><h1>Progress</h1>
+    <section class="elo"><p class="num"><b>${r.toLocaleString()}</b> <span>${titleOf(r)}<br>${E.n ? `${r >= wk ? 'Up' : 'Down'} ${Math.abs(r - wk).toLocaleString()} this week` : 'Everyone starts at 800'}</span></p>
+      <ol class="ladder">${[...TITLES.map(([x, t]) => [x || 800, t]), [HIM, 'Capablanca himself']].map(([x, t], i) => `<li class="${(i ? x : 0) <= r ? 'on' : ''}${nx && nx[0] === x ? ' next' : ''}"><b>${i ? x.toLocaleString() : 'Start'}</b>${t}${nx && nx[0] === x ? `<span>${(x - r).toLocaleString()} to go</span>` : ''}</li>`).join('')}</ol>
+      <p>This is a training rating. Right answers push it up, more for hard positions and bigger stakes. Finished rounds and fights add to it, and so does the first answer of each day. Misses cost less than wins pay, so it will read higher than a real rating. ${HIM.toLocaleString()} is his best five-year average on <a href="https://en.chessbase.com/post/arpad-emre-elo-100th-anniversary">Arpad Elo's list</a>.</p></section>
     <section><h2>${h < 10 ? h.toFixed(1) : Math.round(h).toLocaleString()} hours of real practice</h2>
       <div class="road"><i style="width:${Math.max(.6, at(h))}%"></i><b style="left:${at(FAST)}%"><span>${FAST.toLocaleString()}</span>fastest master</b><b style="left:${at(MEAN)}%"><span>${MEAN.toLocaleString()}</span>average</b><b class="end" style="left:100%"><span>${SLOW.toLocaleString()}</span>slowest</b></div>
       <p>These are the hours it took players in one study to reach master level. Some passed 25,000 without getting there, so the title is not a promise. The hours are the part you control. At one hour a day, ${FAST.toLocaleString()} hours is about 8 years; at three, under 3.</p>
@@ -29,8 +34,8 @@ export function progress(m) {
     ${n ? `<section class="figs"><div><b>${pc(his, n)}</b><span>his exact move</span></div><div><b>${pc(good, n)}</b><span>his move or one as good</span></div><div><b>${pc(ex[1], ex[0])}</b><span>right reason</span></div><div><b>${n.toLocaleString()}</b><span>positions answered</span></div></section>` : ''}
     <section><h2>Last 14 training days</h2>${last.length ? `<div class="days">${last.map(([d, x]) => { const t = Object.values(x.time || {}).reduce((a, b) => a + b, 0) / 60; return `<div title="${d}: ${Math.round(t)} min"><i style="height:${Math.min(100, t / 60 * 100)}%"></i><span>${+d.slice(8)}</span></div>` }).join('')}</div><p class="soft">A full column is one hour. Days off are fine. Nothing resets.</p>` : '<p>Your days will appear here after your first session.</p>'}</section>
     <section><h2>Do you know what you know?</h2><p>${sure === null ? 'Tell the app how sure you are before each move. After a while you will see whether your confidence can be trusted.' : sure > .85 ? 'When you say you are certain, you are usually right. Trust it.' : 'You feel certain more often than you are right. Slow down exactly when it feels obvious.'}</p>
-      ${n ? `${['Guessing', 'Fairly sure', 'Certain'].map((t, i) => { const [a, b] = conf[i + 1]; return `<div class="cal"><span>${t}</span><div class="meter"><i style="width:${a ? b / a * 100 : 0}%"></i></div><b>${a ? Math.round(b / a * 100) + '%' : 'none'}</b></div>` }).join('')}<p class="soft">Share of good moves at each level of confidence.</p>` : ''}</section>
-    <section><h2>Your real rating</h2><p>This is the honest test. Play rated games online or at a club and note the number once a week.</p><form id="rf"><div class="row"><span><label for="rn">Rating</label><input id="rn" type="number" min="100" max="3500" inputmode="numeric" required></span><span><label for="rw">Where</label><input id="rw" maxlength="40" placeholder="Club, website" required></span><button class="btn">Add</button></div></form>
+      ${n ? `${['Probe', 'Strike', 'All in'].map((t, i) => { const [a, b] = conf[i + 1]; return `<div class="cal"><span>${t}</span><div class="meter"><i style="width:${a ? b / a * 100 : 0}%"></i></div><b>${a ? Math.round(b / a * 100) + '%' : 'none'}</b></div>` }).join('')}<p class="soft">Share of good moves at each level of confidence.</p>` : ''}</section>
+    <section><h2>Your real rating</h2><p>The number at the top is for training. This one is the honest test. Play rated games online or at a club and note the number once a week.</p><form id="rf"><div class="row"><span><label for="rn">Rating</label><input id="rn" type="number" min="100" max="3500" inputmode="numeric" required></span><span><label for="rw">Where</label><input id="rw" maxlength="40" placeholder="Club, website" required></span><button class="btn">Add</button></div></form>
       <ul class="gamelist">${rs.slice(0, 20).map(([k, r]) => `<li><b>${esc(r.r)}</b><div><p>${esc(r.site)}, ${esc(r.day)}</p></div><button type="button" class="quiet" data-rm="${k}">Remove</button></li>`).join('')}</ul></section>
     <section><h2>Backup</h2><p>Your progress is saved in ${st.where}.</p><div class="row"><button type="button" class="quiet" id="cp">Copy a backup</button><button type="button" class="quiet" id="rs">Restore from a backup</button></div><div id="bk" hidden><label for="bt">Paste your backup</label><textarea id="bt" rows="3"></textarea><button type="button" class="btn" id="bg">Restore</button></div><p id="bm" class="soft" role="status"></p></section></div>`
   $('#pr', m).onchange = e => { st.S_().prior = Math.max(0, +e.target.value || 0); st.save(); progress(m) }
@@ -38,12 +43,13 @@ export function progress(m) {
   m.onclick = e => { const k = e.target.closest('[data-rm]')?.dataset.rm; if (k) { st.S_().ratings[k] = { gone: 1, t: Date.now(), day: '' }; st.save(); progress(m) } }
   $('#cp', m).onclick = async () => { const t = st.exportText(); try { await navigator.clipboard.writeText(t); $('#bm', m).textContent = 'Copied. Paste it somewhere safe.' } catch { $('#bk', m).hidden = false; $('#bt', m).value = t; $('#bt', m).select(); $('#bm', m).textContent = 'Copying was blocked. Select the text above and copy it.' } }
   $('#rs', m).onclick = () => { $('#bk', m).hidden = false; $('#bt', m).focus() }
-  $('#bg', m).onclick = () => { try { st.importText($('#bt', m).value); progress(m); $('#bm', m).textContent = 'Restored.' } catch { $('#bm', m).textContent = 'That text is not a backup from this app.' } }
+  $('#bg', m).onclick = () => { try { st.importText($('#bt', m).value); progress(m); chip(); $('#bm', m).textContent = 'Restored.' } catch { $('#bm', m).textContent = 'That text is not a backup from this app.' } }
   return () => { m.onclick = null }
 }
 
 export function method(m) {
   const R = [
+    ['He shows you first', 'Beginners learn more from seeing worked examples than from being thrown in cold: a medium effect across dozens of maths studies. So each round is shown before you play it, and rounds get longer as you improve. The rematch on a later day is without help, because recalling is what makes it stick.', 'Barbieri and others, 2023', 'https://link.springer.com/content/pdf/10.1007/s10648-023-09745-1.pdf'],
     ['You explain, not only guess', 'Adults learning chess who predicted moves and explained them understood more and won more test games. Predicting alone was no better than watching.', 'de Bruin, Rikers and Schmidt, 2007', 'https://repub.eur.nl/pub/66197'],
     ['A wrong move goes back', 'You see the reply that punishes it, the piece returns, and you try again with a stronger hint each time. Getting an answer yourself beats being shown it, as long as you find out what was right.', 'Dunlosky, 2013', 'https://www.aft.org/ae/fall2013/dunlosky'],
     ['Missed positions come back later', 'Testing yourself and spreading practice out were the two best-rated study methods in a large review. The gaps here grow from 1 day to 150.', 'Dunlosky, 2013', 'https://www.aft.org/ae/fall2013/dunlosky'],

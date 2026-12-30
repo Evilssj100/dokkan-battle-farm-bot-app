@@ -2,35 +2,39 @@
 import { $, esc, D, loadData, loadRest, item, fromKey, Ask, st, plural, habit, shuffle, versus, moveNo } from './core.js'
 import { loadPieces } from './board.js'
 import { cancel, engine } from './engine.js'
-import { games, endings, spar } from './play.js'
+import { games, endings, spar, weighIn, nextFight } from './play.js'
+import { chip } from './elo.js'
+import { rush, freshFight } from './fight.js'
 import { memory } from './memory.js'
 import { habits, progress, method } from './pages.js'
 
 const PLANS = {
   hour: [
     { id: 'recall', min: 7, name: 'Recall', go: 'today', what: 'Positions you have seen before, from memory.' },
-    { id: 'games', min: 20, name: 'Guess his moves', go: 'games', what: 'One of his games, move by move. Explain each one.' },
-    { id: 'rest', min: 10, name: 'Quiet rest', go: 'rest', what: 'Away from the screen. This is part of the training.' },
+    { id: 'games', min: 20, name: 'The fight', go: 'games', what: 'He shows you a round, then you play it. Then the next one.' },
+    { id: 'rest', min: 10, name: 'Corner break', go: 'rest', what: 'Ten quiet minutes away from the screen. This is when it sinks in.' },
     { id: 'endings', min: 10, name: 'Ending or game', go: 'endings', what: 'Play it out against the engine.' },
     { id: 'memory', min: 8, name: 'Memory', go: 'memory', what: 'A different memory exercise each day.' },
     { id: 'reflect', min: 5, name: 'Look back', go: 'reflect', what: 'Write down what you remember, then stop.' }],
   short: [
     { id: 'recall', min: 6, name: 'Recall', go: 'today', what: 'Positions you have seen before.' },
-    { id: 'games', min: 10, name: 'Guess his moves', go: 'games', what: 'Half a game is fine.' },
+    { id: 'games', min: 10, name: 'The fight', go: 'games', what: 'Half a game is fine.' },
     { id: 'reflect', min: 4, name: 'Look back', go: 'reflect', what: 'Write down what you remember, then stop.' }],
 }
 export const plan = () => {
   const p = PLANS[st.S_().plan] || PLANS.hour, even = new Date().getDate() % 2 === 0
-  return p.map(s => s.id === 'endings' ? { ...s, name: even ? 'Practice game' : 'An ending', go: even ? 'spar' : 'endings', areas: ['endings', 'spar'] } : { ...s, areas: [s.id] })
+  // on your first day there is nothing to recall yet, so the fight gets that time
+  const old = Object.entries(st.S_().days).some(([d, x]) => d < st.today() && x.n)
+  return p.filter(s => old || s.id !== 'recall').map(s => (!old && s.id === 'games' ? { ...s, min: s.min + p[0].min } : s)).map(s => s.id === 'endings' ? { ...s, name: even ? 'Sparring' : 'An ending', go: even ? 'spar' : 'endings', areas: ['endings', 'spar'] } : { ...s, areas: [s.id] })
 }
 const spent = s => s.areas.reduce((x, a) => x + st.minutes(st.today(), a), 0)
 const skipped = s => st.dayOf(st.today()).skip?.includes(s.id)
 const done = s => spent(s) >= s.min - .05 || skipped(s)
 export const nextStep = () => plan().find(s => !done(s))
 
-const VIEWS = { today, games, endings, spar, memory, habits, progress, method, rest, reflect }
-const NAV = [['today', 'Today'], ['games', 'His games'], ['endings', 'Endings'], ['spar', 'Play'], ['memory', 'Memory'], ['habits', 'Habits'], ['progress', 'Progress']]
-const AREA = { games: 'games', endings: 'endings', spar: 'spar', memory: 'memory', reflect: 'reflect' }
+const VIEWS = { today, rush, games, endings, spar, memory, habits, progress, method, rest, reflect }
+const NAV = [['today', 'Today'], ['games', 'Fights'], ['rush', 'Rush'], ['endings', 'Endings'], ['spar', 'Spar'], ['memory', 'Memory'], ['habits', 'Habits'], ['progress', 'Progress']]
+const AREA = { rush: 'recall', games: 'games', endings: 'endings', spar: 'spar', memory: 'memory', reflect: 'reflect' }
 let area = null, leave = null, route = ''
 export const setArea = a => { area = a }
 
@@ -39,7 +43,7 @@ function open() {
   leave?.(); leave = null; cancel(); area = AREA[r] || null; route = r
   for (const a of document.querySelectorAll('nav a')) a.hash === '#' + r ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')
   $('nav a[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'center' })
-  const m = $('main'); m.innerHTML = ''; m.className = r; leave = VIEWS[r](m, rest.join('-')) || null; hour(); scrollTo(0, 0)
+  const m = $('main'); m.innerHTML = ''; m.className = r; document.body.className = 'on-' + r; leave = VIEWS[r](m, rest.join('-')) || null; hour(); scrollTo(0, 0)
 }
 export const go = h => { if (location.hash === '#' + h) open(); else location.hash = h }
 
@@ -56,14 +60,14 @@ function hour() {
 // ----- Today: the plan, and today's recall positions live on the board
 export function recallQueue() {
   const S = st.S_(), dueKeys = st.due(S.rev).filter(fromKey)
-  const pool = own => shuffle(D.games.filter(g => !!g.title === own).flatMap(g => g.quiz.map(p => `${g.id}:${p}`)).filter(k => !S.rev[k]))
-  const fresh = pool(true).concat(pool(false)) // annotated games first
+  const fresh = shuffle(D.games.filter(g => S.games[g.id]?.n).flatMap(g => g.quiz.map(p => `${g.id}:${p}`)).filter(k => !S.rev[k])) // only from games you have been shown
   return { due: dueKeys, queue: shuffle(dueKeys.slice(0, 12)).concat(fresh.slice(0, Math.max(3, 8 - dueKeys.length))) }
 }
 function drill(m, keys, { title, sub, finish, schedule = true }) {
   const again = new Set(); let i = 0, ok = 0
   m.insertAdjacentHTML('beforeend', `<div class="play"><div class="stage"><div id="bd"></div></div><section class="panel"><p id="stepdone" class="stepdone" hidden></p><div id="ask"></div></section></div>`)
   const ask = new Ask($('#bd', m), $('#ask', m), {
+    foe: title.startsWith('Recall') ? (title.endsWith('due') ? 'Old mistakes' : 'Your memory') : title, state: freshFight(keys.length),
     head: q => `<p class="crumb">${esc(title)} <span>${Math.min(i + 1, keys.length)} of ${keys.length}</span></p>`,
     next: (q, res) => {
       const good = res.v >= 2; if (good && !again.has(q.key)) ok++
@@ -85,10 +89,10 @@ function today(m) {
     $('[data-more]', m).onclick = e => { e.preventDefault(); m.innerHTML = ''; area = 'recall'; run() }
     return
   }
-  run()
+  let end; run(); return () => end?.()
   function run() {
-    drill(m, queue, {
-      title: due.length ? `Recall: ${plural(due.length, 'position')} due` : 'Warm-up: moments from his games',
+    if (!queue.length) { const f = nextFight(), g = st.cur.guess && D.by[st.cur.guess.id] || f.g; area = null; end = weighIn(m, g, f.again || undefined) } else drill(m, queue, {
+      title: due.length ? `Recall: ${plural(due.length, 'position')} due` : 'Recall: games you have fought',
       finish: ok => `<h2>Recall is done</h2><p>You found ${ok} on the first try. The ones you missed come back tomorrow.</p>${nextStep() ? `<a class="btn go" href="#${(nextStep().id === 'recall' ? plan()[1] : nextStep()).go}">Next: ${(nextStep().id === 'recall' ? plan()[1] : nextStep()).name}</a>` : ''}`,
     })
     m.insertAdjacentHTML('beforeend', `<section class="page plan"><h1>${st.S_().plan === 'short' ? 'A short day' : 'One hour, then stop'}</h1>
@@ -104,7 +108,7 @@ export { drill }
 function rest(m) {
   const MIN = 10, c = st.cur; let t
   if (c.rest && Date.now() - c.rest > 36e5) c.rest = 0 // a rest left running on another day does not count
-  m.innerHTML = `<div class="page rest"><h1>Quiet rest</h1><p class="lead">Leave the screen. Sit, walk slowly or look out of a window. No phone, no news, no chess videos.</p><p id="clock" role="timer">10:00</p><p><button type="button" class="btn" id="rs">Start the rest</button> <button type="button" class="quiet" id="rx">Skip it</button></p><p class="soft">People who rest quietly after learning tend to forget less than people who go straight to another demanding task.</p></div>`
+  m.innerHTML = `<div class="page rest"><h1>Corner break</h1><p class="lead">Leave the screen. Sit, walk slowly or look out of a window. No phone, no news, no chess videos.</p><p id="clock" role="timer">10:00</p><p><button type="button" class="btn" id="rs">Start the rest</button> <button type="button" class="quiet" id="rx">Skip it</button></p><p class="soft">People who rest quietly after learning tend to forget less than people who go straight to another demanding task.</p></div>`
   const paint = () => {
     const left = c.rest ? Math.max(0, c.rest - Date.now()) : MIN * 6e4; $('#clock', m).textContent = `${left / 6e4 | 0}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`; $('#rs', m).hidden = !!c.rest
     if (c.rest && !left) { c.rest = 0; st.saveCur(); st.addTime('rest', Math.max(0, MIN * 60 - st.minutes(st.today(), 'rest') * 60)); clearInterval(t); const n = nextStep(); m.innerHTML = `<div class="page rest"><h1>Rest is over</h1><p class="lead">Notice what you still remember from the game.</p>${n ? `<a class="btn" href="#${n.go}">Next: ${n.name}</a>` : ''}</div>`; hour() }
@@ -138,6 +142,7 @@ for (const e of ['pointerdown', 'keydown', 'pointermove']) addEventListener(e, (
 setInterval(() => { if (area && document.visibilityState === 'visible' && Date.now() - lastTouch < 9e4) { st.addTime(area, 5); hour() } }, 5000)
 
 async function start(prev) {
+  document.documentElement.classList.toggle('calm', !!st.cur.calm); chip()
   if (prev?.cur) Object.assign(st.cur, prev.cur)
   $('nav').innerHTML = NAV.map(([h, t]) => `<a href="#${h}">${t}</a>`).join('')
   try { await Promise.all([loadPieces(), loadData()]) } catch (e) { $('main').innerHTML = '<div class="page"><h1>The games did not load</h1><p>Check your connection and reload the page.</p></div>'; console.error(e); return }
@@ -145,7 +150,7 @@ async function start(prev) {
   const S = st.S_(), need = [...st.due(S.rev).filter(k => !S.own[k]).map(k => k.slice(0, k.lastIndexOf(':'))), st.cur.guess?.id, location.hash.split('-')[2]].some(id => id && !D.by[id])
   const rest = loadRest(); if (need) await rest; else rest.then(() => { if (location.hash === '#games') open() })
   addEventListener('hashchange', open); open()
-  st.connect().then(() => { hour(); if (['progress', 'habits'].includes(route)) open() })
+  st.connect().then(() => { hour(); chip(); if (['progress', 'habits'].includes(route)) open() })
 }
 self.claude?.hot?.snapshot?.(() => ({ cur: st.cur }))
 self.claude?.hot?.ready ? self.claude.hot.ready(start) : start(self.claude?.hot?.data)

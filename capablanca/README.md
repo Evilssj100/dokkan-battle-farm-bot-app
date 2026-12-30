@@ -1,8 +1,12 @@
 # Think like Capablanca
 
 A chess trainer built around the games of José Raúl Capablanca. One 60-minute session a day:
-recall (7), guess his moves (20), quiet rest (10), an ending or a practice game (10), a memory
+recall (7), a fight (20), quiet rest (10), an ending or a sparring game (10), a memory
 exercise (8), look back (5). There is also a 20-minute day.
+
+Each of his games is a fight. He shows a short round of moves with the idea drawn on the board, then you
+play that round. A rematch on a later day is without help. A training rating rises with right answers;
+it is not an official rating and reads higher than one.
 
 It is a static site with no build step and no server code. It is separate from the rest of this repository.
 
@@ -20,11 +24,14 @@ browsers block modules and workers on `file://`.
 |---|---|
 | `js/app.js` | Pages, the one-hour plan, the training clock |
 | `js/core.js` | The "what did he play?" question and its feedback |
-| `js/play.js` | His games, endings, practice games |
+| `js/play.js` | Fights (his games), endings, sparring |
+| `js/teach.js` | Rounds he shows you, ideas drawn on the board, "tap it" follow-ups |
+| `js/fight.js` | Health, damage, ranks, and the timed Rush mode |
+| `js/elo.js` | The training rating and its titles |
 | `js/memory.js` | Snapshot, blindfold, by heart, word route, flash cards |
 | `js/pages.js` | Habits, progress, and the research behind the design |
 | `js/lens.js` | Rules that name the idea behind a move |
-| `js/fx.js` | Sounds, the run counter, and sending a wrong move back |
+| `js/fx.js` | Impact effects, sounds, the combo counter, and sending a wrong move back |
 | `js/store.js` | Saved progress |
 | `data/` | Generated: games with engine scores, and endings |
 | `tools/` | Source games and notes, and the scripts that generate `data/` |
@@ -51,4 +58,4 @@ Of the 27 annotated games, 24 match that collection move for move. Three 1914 an
 - chess.js (`vendor/chess.js`), BSD 2-Clause.
 - Piece drawings (`vendor/pieces.svg`) by Colin M.L. Burnett (Cburnett), CC BY-SA 3.0.
 - Game collection: PGN Mentor.
-- Fonts: Jost and Figtree, loaded from Google Fonts, SIL Open Font License.
+- Fonts: Saira Extra Condensed and Saira Semi Condensed, loaded from Google Fonts, SIL Open Font License.

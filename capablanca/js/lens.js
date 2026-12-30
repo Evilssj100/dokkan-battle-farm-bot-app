@@ -121,7 +121,7 @@ export function readMove(fen, san, info = {}) {
     if (a && b != null && a - b >= 4) add('squeeze', `It cuts Black's options`.replace('Black', them === 'b' ? 'Black' : 'White') + ` from ${a} legal moves to ${b}.`)
   }
   // Only a quiet move with no other purpose counts as "answering the threat"; otherwise it is just worth a mention.
-  if (info.thr) { quiet && !c.isCheck() && !tags.length ? add('calm', `It deals with the threat of ${info.thr}.`) : notes.push(`It deals with ${info.thr}.`) }
+  if (info.thr) { quiet && !c.isCheck() && !tags.length ? add('calm', `It deals with the threat of ${info.thr}.`) : notes.push(`It also stops ${info.thr}, which was coming.`) }
   return { tags, notes, move: m }
 }
 

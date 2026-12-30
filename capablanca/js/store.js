@@ -18,6 +18,8 @@ const blank = () => ({
   journal: {},   // day -> {recall, first, t}
   ratings: {},   // id -> {day, site, r, t, gone}
   chain: { now: 0, best: 0 }, // right first answers in a row
+  rush: { best: 0, n: 0, t: 0 },
+  elo: { r: 800, n: 0, peak: 800, hist: {}, t: 0 }, // training rating
   spar: { level: 2, w: 0, l: 0, d: 0, t: 0 },
   games: {},     // finished guess-the-move games: id -> {best, n, t}
 })
@@ -41,6 +43,8 @@ function merge(a, b) {
   o.palace = (b.palace?.t || 0) > (a.palace?.t || 0) ? b.palace : a.palace
   o.spar = (b.spar?.t || 0) > (a.spar?.t || 0) ? b.spar : a.spar
   o.chain = { now: a.chain?.now || 0, best: Math.max(a.chain?.best || 0, b.chain?.best || 0) }
+  { const x = a.elo || {}, y = b.elo || {}, e = (y.t || 0) > (x.t || 0) ? y : x; o.elo = { ...blank().elo, ...e, peak: Math.max(x.peak || 0, y.peak || 0, 800), hist: { ...x.hist, ...y.hist, ...e.hist } } }
+  o.rush = { best: Math.max(a.rush?.best || 0, b.rush?.best || 0), n: Math.max(a.rush?.n || 0, b.rush?.n || 0), t: Math.max(a.rush?.t || 0, b.rush?.t || 0) }
   o.prior = Math.max(a.prior || 0, b.prior || 0)
   return o
 }
