@@ -1,5 +1,5 @@
 // Router, the one-hour session, and the training clock.
-import { $, esc, D, loadData, item, fromKey, Ask, st, plural, habit, shuffle, versus, moveNo } from './core.js'
+import { $, esc, D, loadData, loadRest, item, fromKey, Ask, st, plural, habit, shuffle, versus, moveNo } from './core.js'
 import { loadPieces } from './board.js'
 import { cancel, engine } from './engine.js'
 import { games, endings, spar } from './play.js'
@@ -56,7 +56,8 @@ function hour() {
 // ----- Today: the plan, and today's recall positions live on the board
 export function recallQueue() {
   const S = st.S_(), dueKeys = st.due(S.rev).filter(fromKey)
-  const fresh = shuffle(D.games.flatMap(g => g.quiz.map(p => `${g.id}:${p}`)).filter(k => !S.rev[k]))
+  const pool = own => shuffle(D.games.filter(g => !!g.title === own).flatMap(g => g.quiz.map(p => `${g.id}:${p}`)).filter(k => !S.rev[k]))
+  const fresh = pool(true).concat(pool(false)) // annotated games first
   return { due: dueKeys, queue: shuffle(dueKeys.slice(0, 12)).concat(fresh.slice(0, Math.max(3, 8 - dueKeys.length))) }
 }
 function drill(m, keys, { title, sub, finish, schedule = true }) {
@@ -140,6 +141,9 @@ async function start(prev) {
   if (prev?.cur) Object.assign(st.cur, prev.cur)
   $('nav').innerHTML = NAV.map(([h, t]) => `<a href="#${h}">${t}</a>`).join('')
   try { await Promise.all([loadPieces(), loadData()]) } catch (e) { $('main').innerHTML = '<div class="page"><h1>The games did not load</h1><p>Check your connection and reload the page.</p></div>'; console.error(e); return }
+  // wait for the full collection only when something on screen needs it
+  const S = st.S_(), need = [...st.due(S.rev).filter(k => !S.own[k]).map(k => k.slice(0, k.lastIndexOf(':'))), st.cur.guess?.id, location.hash.split('-')[2]].some(id => id && !D.by[id])
+  const rest = loadRest(); if (need) await rest; else rest.then(() => { if (location.hash === '#games') open() })
   addEventListener('hashchange', open); open()
   st.connect().then(() => { hour(); if (['progress', 'habits'].includes(route)) open() })
 }

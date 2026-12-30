@@ -2,6 +2,7 @@
 import { Chess } from '../vendor/chess.js'
 import { $, esc, D, line, st, plural, shuffle, versus, moveNo, Board, typed } from './core.js'
 import { piece } from './board.js'
+import { sendBack, snd } from './fx.js'
 
 const KINDS = [
   { id: 'snapshot', name: 'Snapshot', what: 'See a position for a few seconds, then rebuild it. Strong players do this by seeing groups, not single pieces.' },
@@ -29,7 +30,7 @@ function snapshot(m) {
   function round() {
     clearInterval(t); on = false; $('#tray', m).innerHTML = ''
     const [max, sec] = SNAP[S().snap - 1], pool = []
-    for (let k = 0; k < 400 && pool.length < 30; k++) { const g = line(pick(D.games)), f = pick(g.fens.slice(10)); const n = f.split(' ')[0].replace(/[^a-z]/gi, '').length; if (n <= max && n > max - 7) pool.push(f) }
+    for (let k = 0; k < 40 && pool.length < 60; k++) for (const f of line(pick(D.games)).fens.slice(10)) { const n = f.split(' ')[0].replace(/[^a-z]/gi, '').length; if (n <= max && n > max - 7) pool.push(f) }
     const fen = pool.length ? pick(pool) : '8/5pk1/6p1/8/P7/6P1/5PK1/8 w - - 0 1'; truth = map(fen); mine = {}; b.set(fen, {})
     let left = sec; panel.innerHTML = `<p class="crumb">Snapshot <span>Level ${S().snap} of ${SNAP.length}</span></p><h1>Look for groups</h1><p>The castled king with its pawns. The pawn chain. The pieces that work together. Name each group to yourself.</p><p class="count" role="timer">${left}</p><button type="button" class="btn go" id="hide">I have it</button> ${back}`
     $('#hide', m).onclick = build; t = setInterval(() => { left--; const c = $('.count', panel); if (c) c.textContent = left; if (left <= 0) build() }, 1000)
@@ -89,7 +90,7 @@ function blindfold(m) {
 }
 
 function heart(m) {
-  const S = st.S_(), [bd, panel] = shell(m), CH = 6; let g, p, upto, slips, mode = 'pick', timer
+  const S = st.S_(), [bd, panel] = shell(m), CH = 6; let g, p, upto, slips, mode = 'pick', timer, again = false
   const b = new Board(bd, { onMove: x => play(x.san) })
   const dueId = st.due(S.heart).find(id => D.by[id]), going = Object.keys(S.heart).filter(id => D.by[id]), short = [...D.games].filter(x => x.title).sort((a, z) => a.san.length - z.san.length)
   panel.innerHTML = `<h1>Learn a game by heart</h1><p>${CH / 2} full moves at a time. Watch them, then play both sides from memory. Say why each move is played. Reasons are what make it stick.</p><label for="hg">Game</label><select id="hg">${[...going.map(i => D.by[i]), ...short.filter(x => !going.includes(x.id))].slice(0, 60).map(x => `<option value="${x.id}" ${x.id === dueId ? 'selected' : ''}>${esc(x.title || versus(x))} (${Math.ceil(x.san.length / 2)} moves${S.heart[x.id] ? `, ${Math.floor(S.heart[x.id].ply / 2)} known` : ''})</option>`).join('')}</select><p><button type="button" class="btn go" id="hs">Start</button> ${back}</p>`
@@ -107,10 +108,15 @@ function heart(m) {
     panel.innerHTML = `<p class="crumb">${esc(g.title || versus(g))} <span>${p} of ${upto} half-moves</span></p><h1>${p % 2 ? 'Black' : 'White'} plays?</h1><p role="status">${msg}</p><form class="type"><label for="san">Move on the board, or type it</label><div><input id="san" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Play</button></div></form><button type="button" class="quiet" id="hx">I forgot</button>`
     $('#hx', panel).onclick = () => play(null); $('form', panel).onsubmit = e => { e.preventDefault(); const t = typed(g.fens[p], $('#san', panel).value); if (t) play(t.san) }
   }
-  function play(san) {
+  async function play(san) {
     if (mode !== 'recall') return
-    if (san === g.san[p]) { p++; return ask('Right.') }
-    slips++; const x = g.mv[p]; b.set(g.fens[p], { flip: g.side === 'b', arrows: [{ ...x, kind: 'his' }] }); panel.querySelector('[role=status]').innerHTML = `It was <b>${esc(g.san[p])}</b>. ${esc(g.notes[p] || '')}`
+    if (san === g.san[p]) { p++; again = false; snd('ok', Math.min(9, p)); return ask('Right.') }
+    if (san && !again) { // one more try before the answer
+      again = true; slips++; mode = 'back'; const c = new Chess(g.fens[p]), m = c.move(san), at = p
+      b.set(c.fen(), { last: m, slide: true }); if (!await sendBack(b, [g.fens[p], c.fen()], [m], () => document.contains(bd) && p === at)) return
+      mode = 'recall'; return ask(`Not ${esc(san)}. Try once more.`)
+    }
+    if (!again) slips++; again = false; const x = g.mv[p]; b.set(g.fens[p], { flip: g.side === 'b', arrows: [{ ...x, kind: 'his' }] }); panel.querySelector('[role=status]').innerHTML = `It was <b>${esc(g.san[p])}</b>. ${esc(g.notes[p] || '')}`
     clearTimeout(timer); timer = setTimeout(() => { if (document.contains(bd)) { p++; ask() } }, 1900)
   }
   function done() {

@@ -3,27 +3,31 @@ import { Chess } from '../vendor/chess.js'
 import { $, esc, D, line, item, Ask, st, plural, colour, versus, moveNo, Board, typed } from './core.js'
 import { think, scoreMove, uci, toSan, cancel } from './engine.js'
 import { winp } from './lens.js'
+import { controls, sendBack, snd } from './fx.js'
 import { go } from './app.js'
 
 const shell = (m, extra = '') => { m.insertAdjacentHTML('beforeend', `<div class="play"><div class="stage"><div id="bd"></div>${extra}</div><section class="panel"><p id="stepdone" class="stepdone" hidden></p><div id="ask"></div></section></div>`); return [$('#bd', m), $('#ask', m)] }
 const won = g => (g.result === '1-0' && g.side === 'w') || (g.result === '0-1' && g.side === 'b')
+const lost = g => (g.result === '0-1' && g.side === 'w') || (g.result === '1-0' && g.side === 'b')
+const score = g => ({ '1/2-1/2': 'a draw', '*': 'not recorded' }[g.result] || g.result)
 
 export function games(m, sub) {
   const [mode, id] = sub.split('-'); const g = D.by[id]
   if (g && mode === 'guess') return guess(m, g)
   if (g && mode === 'replay') return replay(m, g)
   if (st.cur.guess && D.by[st.cur.guess.id] && !sub) return guess(m, D.by[st.cur.guess.id])
-  const S = st.S_(), f = st.cur.filter ||= { q: '', k: 'all' }
+  const S = st.S_(), f = st.cur.filter ||= { q: '', k: 'best' }
   const next = D.games.find(x => won(x) && !S.games[x.id]) || D.games[0]
   m.innerHTML = `<div class="page"><h1>His games</h1><p class="lead">Play his side. Before each move, decide what you would do and why.</p>
     <p><a class="btn" href="#games-guess-${next.id}">Start: ${esc(next.title || versus(next))}</a></p>
-    <div class="filters"><label for="gq">Find a game</label><input id="gq" type="search" placeholder="Opponent, opening, year" value="${esc(f.q)}"><div class="seg" role="group" aria-label="Filter">${[['all', 'All'], ['w', 'As White'], ['b', 'As Black'], ['loss', 'Losses'], ['new', 'Not played']].map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${f.k === k}">${t}</button>`).join('')}</div></div>
-    <ul class="gamelist"></ul></div>`
+    <div class="filters"><label for="gq">Find a game</label><input id="gq" type="search" placeholder="Opponent, opening, year" value="${esc(f.q)}"><div class="seg" role="group" aria-label="Filter">${[['best', 'With notes'], ['all', 'All'], ['w', 'As White'], ['b', 'As Black'], ['loss', 'Losses'], ['new', 'Not played']].map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${f.k === k}">${t}</button>`).join('')}</div></div>
+    <p id="gn" class="soft" role="status"></p><ul class="gamelist"></ul></div>`
   const list = () => {
-    const q = f.q.toLowerCase(), r = D.games.filter(x => (f.k === 'all' || f.k === x.side || f.k === 'loss' && !won(x) && x.result !== '1/2-1/2' || f.k === 'new' && !S.games[x.id]) && `${x.white} ${x.black} ${x.opening} ${x.year} ${x.event} ${x.title}`.toLowerCase().includes(q))
-    $('.gamelist', m).innerHTML = r.slice(0, 150).map(x => `<li><b>${x.year || ''}</b><div><a href="#games-guess-${x.id}">${esc(x.title || versus(x))}</a><p>${esc(versus(x))}, ${esc(x.event)}. ${esc(x.opening)}. ${esc(x.result)}</p></div>${S.games[x.id] ? `<span>${S.games[x.id].best}% matched</span>` : ''}<a class="quiet" href="#games-replay-${x.id}">Replay</a></li>`).join('') || '<li><p>No game matches that. Try an opponent\'s name or a year.</p></li>'
+    const q = f.q.toLowerCase(), r = D.games.filter(x => (f.k === 'all' || f.k === 'best' && x.title || f.k === x.side || f.k === 'loss' && lost(x) || f.k === 'new' && !S.games[x.id]) && `${x.white} ${x.black} ${x.opening} ${x.year} ${x.event} ${x.title}`.toLowerCase().includes(q))
+    $('#gn', m).textContent = r.length > 100 ? `${r.length} games. Showing the first 100; search to narrow it down.` : plural(r.length, 'game')
+    $('.gamelist', m).innerHTML = r.slice(0, 100).map(x => `<li><b>${x.year || ''}</b><div><a href="#games-guess-${x.id}">${esc(x.title || versus(x))}</a><p>${x.title ? esc(versus(x)) + ', ' : ''}${esc(x.event)}. ${esc(x.opening)}. ${x.result === '1/2-1/2' ? 'Draw' : x.result === '*' ? 'Unfinished' : esc(x.result)}</p></div>${S.games[x.id] ? `<span>${S.games[x.id].best}% matched</span>` : ''}<a class="quiet" href="#games-replay-${x.id}">Replay</a></li>`).join('') || '<li><p>No game matches that. Try an opponent\'s name or a year.</p></li>'
   }
-  list(); $('#gq', m).oninput = e => { f.q = e.target.value; st.saveCur(); list() }
+  list(); $('#gq', m).oninput = e => { f.q = e.target.value; if (f.q && f.k === 'best') m.querySelector('[data-k=all]').click(); st.saveCur(); list() }
   m.querySelector('.seg').onclick = e => { const b = e.target.closest('button'); if (!b) return; f.k = b.dataset.k; st.saveCur(); for (const x of b.parentNode.children) x.setAttribute('aria-pressed', x === b); list() }
 }
 
@@ -33,7 +37,7 @@ function guess(m, g) {
   const all = Object.keys(g.a).map(Number).sort((a, b) => a - b)
   if (!C.guess) {
     const b = new Board(bd, {}); b.set(g.fens[0], { flip: g.side === 'b' })
-    panel.innerHTML = `<h1>${esc(g.title || versus(g))}</h1><p>${esc(g.intro)}</p><p>You play <b>${colour(g.side)}</b>, his side. ${esc(g.opening)}.</p>${won(g) ? '' : '<p class="soft">He lost this one. You are looking for where it went wrong.</p>'}
+    panel.innerHTML = `<h1>${esc(g.title || versus(g))}</h1>${g.intro ? `<p>${esc(g.intro)}</p>` : `<p>${esc(g.event)}, ${g.year}.</p>`}<p>You play <b>${colour(g.side)}</b>, his side. ${esc(g.opening)}.</p>${lost(g) ? '<p class="soft">He lost this one. You are looking for where it went wrong.</p>' : g.result === '1/2-1/2' ? '<p class="soft">This one was drawn. Look for the moments he kept the balance.</p>' : ''}
       <div class="row"><button class="btn go" data-from="14">Start from move 8</button><button class="quiet" data-from="0">Start from move 1</button></div><p><a href="#games-replay-${g.id}">Watch the game first</a> or <a href="#games" data-list>choose another</a></p>`
     panel.onclick = e => { const b = e.target.closest('[data-from]'); if (!b) return; C.guess = { id: g.id, i: Math.max(0, all.findIndex(p => p >= +b.dataset.from)), n: 0, pts: 0, his: 0, miss: [] }; st.saveCur(); m.innerHTML = ''; panel.onclick = null; guess(m, g) }
     return
@@ -59,7 +63,7 @@ function guess(m, g) {
     const pct = R.n ? Math.round(R.his / R.n * 100) : 0, old = st.S_().games[g.id]
     st.S_().games[g.id] = { best: Math.max(pct, old?.best || 0), n: (old?.n || 0) + 1, t: Date.now() }; st.save(); C.guess = null; st.saveCur()
     ask.board.set(g.fens.at(-1), { flip: g.side === 'b', last: g.mv.at(-1) })
-    panel.innerHTML = `<h1>${pct}% his moves</h1><p>You matched ${R.his} of ${R.n}. The final result was ${esc(g.result)}.</p>${g.lesson ? `<p class="note"><b>What to keep:</b> ${esc(g.lesson)}</p>` : ''}
+    panel.innerHTML = `<h1>${pct}% his moves</h1><p>You matched ${R.his} of ${R.n}. The final result was ${esc(score(g))}.</p>${g.lesson ? `<p class="note"><b>What to keep:</b> ${esc(g.lesson)}</p>` : ''}
       ${R.miss.length ? `<p>${plural(R.miss.length, 'position')} will come back tomorrow in Recall.</p>` : '<p>Nothing to repeat. That is rare.</p>'}<div class="row"><a class="btn go" href="#rest">Quiet rest</a><a class="quiet" href="#games-replay-${g.id}">Replay with notes</a><a class="quiet" href="#games">More games</a></div>`
   }
   bd.parentNode.insertAdjacentHTML('beforeend', '<button type="button" class="quiet" id="quit">Leave this game</button>')
@@ -71,7 +75,7 @@ function replay(m, g) {
   line(g); let p = 0
   const [bd, panel] = shell(m, `<div class="steps"><button type="button" data-g="s" aria-label="Start">|&lt;</button><button type="button" data-g="b" aria-label="Back">&lt;</button><button type="button" data-g="f" aria-label="Forward">&gt;</button><button type="button" data-g="e" aria-label="End">&gt;|</button></div>`)
   const b = new Board(bd, {})
-  panel.innerHTML = `<h1>${esc(g.title || versus(g))}</h1><p>${esc(g.intro)}</p><p class="soft">${esc(versus(g))}, ${esc(g.event)}, ${g.year}. ${esc(g.result)}</p><div id="nt" class="note" role="status"></div>
+  panel.innerHTML = `<h1>${esc(g.title || versus(g))}</h1><p>${esc(g.intro)}</p><p class="soft">${esc(versus(g))}, ${esc(g.event)}, ${g.year}. Result: ${esc(score(g))}</p><div id="nt" class="note" role="status"></div>
     <ol class="moves">${Array.from({ length: Math.ceil(g.san.length / 2) }, (_, i) => `<li><span>${i + 1}</span>${[0, 1].map(k => g.san[i * 2 + k] ? `<button type="button" data-p="${i * 2 + k + 1}"${g.notes[i * 2 + k] ? ' class="has"' : ''}>${esc(g.san[i * 2 + k])}</button>` : '').join('')}</li>`).join('')}</ol>
     <p><a class="btn" href="#games-guess-${g.id}">Now guess his moves</a> <a class="quiet" href="#games">All games</a></p>`
   const show = (n, slide) => {
@@ -110,22 +114,25 @@ function ending(m, e) {
   const say = (h, t, btns = '') => { panel.innerHTML = `<p class="crumb">Endings <span>${e.goal === 'draw' ? 'Hold the draw' : e.goal === 'mate' ? 'Give mate' : 'Win it'}</span></p><h1>${esc(e.name)}</h1><div role="status"><h2>${h}</h2><p>${t}</p></div>${over ? '' : typeBox}<div class="row">${btns}<button type="button" class="quiet" data-e="back">Take back</button><button type="button" class="quiet" data-e="again">Start again</button><a class="quiet" href="#endings">All endings</a></div>${e.game ? `<p><a href="#games-replay-${e.game}">See how he played it</a></p>` : ''}` }
   const typeBox = '<form class="type"><label for="san">Move on the board, or type it</label><div><input id="san" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ra4"><button>Play</button></div></form>'
   const put = (last, live) => b.set(c.fen(), { live, flip: you === 'b', last, slide: !!last })
-  const b = new Board(bd, { onMove: x => mine(x.san) })
-  const win = (t) => { over = true; const S = st.S_(), o = S.ends[e.id] || { n: 0 }; S.ends[e.id] = { n: o.n + 1, t: Date.now() }; st.save(); const nx = D.endings[D.endings.indexOf(e) + 1]; put(null, false); say('You did it', t, nx ? `<a class="btn go" href="#endings-${nx.id}">Next: ${esc(nx.name)}</a>` : '') }
+  const b = new Board(bd, { onMove: x => mine(x.san) }); controls(b)
+  const win = (t) => { over = true; const S = st.S_(), o = S.ends[e.id] || { n: 0 }; S.ends[e.id] = { n: o.n + 1, t: Date.now() }; st.save(); const nx = D.endings[D.endings.indexOf(e) + 1]; put(null, false); b.flash('ok'); snd('ok', 6); say('You did it', t, nx ? `<a class="btn go" href="#endings-${nx.id}">Next: ${esc(nx.name)}</a>` : '') }
   async function mine(san) {
-    const before = c.fen(), mv = c.move(san), me = ++turn; count++; put(mv, false)
+    const before = c.fen(), mv = c.move(san), me = ++turn, mid = c.fen(); count++; put(mv, false); snd('move')
+    // a slip never stands: show what it allows, then put the pieces back
+    const back = async (a, h, t) => { const fens = [before, mid, c.fen()]; if (!await sendBack(b, a ? fens : fens.slice(0, 2), a ? [mv, a] : [mv], () => alive && me === turn)) return; c.undo(); if (a) c.undo(); count--; put(null, true); say(h, t) }
     if (c.isCheckmate()) return win(`Checkmate in ${plural(count, 'move')}.`)
-    if (c.isDraw()) return e.goal === 'draw' ? win('The game is drawn, exactly what you needed.') : (over = true, say('Only a draw', c.isStalemate() ? 'That is stalemate: the king has no move and is not in check.' : 'The win has gone. Try it again.'))
+    if (c.isDraw()) return e.goal === 'draw' ? win('The game is drawn, exactly what you needed.') : back(null, 'Back it goes', c.isStalemate() ? `${esc(san)} is stalemate: the king has no move and is not in check. Leave it a square.` : `${esc(san)} only draws. Look again.`)
     try {
       start ??= winp((await think(before, { depth: 12 }))[0].cp)
       const r = await think(c.fen(), { depth: 13 }); if (!alive || me !== turn) return
       const now = winp(-r[0].cp), bad = e.goal === 'draw' ? now < 25 : now < 62 && start > 66
-      const a = c.move(uci(r[0].pv[0])); put(a, true)
-      if (c.isCheckmate()) { over = true; put(a, false); return say('Mate against you', 'Take back a move and look for the check.') }
-      if (c.isDraw()) return e.goal === 'draw' ? win('The game is drawn, exactly what you needed.') : (over = true, say('Only a draw', 'The win has gone. Try it again.'))
+      const a = c.move(uci(r[0].pv[0]))
+      if (c.isCheckmate()) return back(a, 'Back it goes', `${esc(san)} allows mate. Look for the check first.`)
+      if (c.isDraw()) return e.goal === 'draw' ? win('The game is drawn, exactly what you needed.') : back(a, 'Back it goes', `${esc(san)} only draws. Look again.`)
+      if (bad) return back(a, 'Back it goes', `${esc(san)} lets ${e.goal === 'draw' ? 'the pawn through' : 'the win go'}: ${esc(a.san)}. Look again.`)
+      put(a, true); snd('move')
       if (e.goal === 'draw' && count >= 14) return win('Fourteen moves and still level. That is a draw.')
       if (e.goal === 'win' && -r[0].cp >= 900) return win('The rest is simple: the engine agrees this is completely winning.')
-      if (bad) return say('Something slipped', `${esc(san)} lets ${e.goal === 'draw' ? 'the pawn through' : 'the win go'}. Take it back and look again.`)
       say(`${esc(a.san)}. Your move`, count < 3 ? esc(e.tip) : 'Keep going.')
     } catch (x) { if (x.message !== 'cancelled') console.error(x), say('The engine is not answering', 'Reload the page to try again.') }
   }
@@ -136,7 +143,7 @@ function ending(m, e) {
 
 export function spar(m, sub) {
   const S = st.S_(), C = st.cur; let c, lv, you, alive = true
-  const book = fen => { const k = fen.split(' ').slice(0, 3).join(' '), n = +fen.split(' ')[5]; if (n > 9) return null; const o = []; for (const g of D.games) { line(g); for (let i = 0; i < 18; i++) if (g.a[i] && g.fens[i].split(' ').slice(0, 3).join(' ') === k) o.push(g.san[i]) } return o.length ? o[Math.random() * o.length | 0] : null }
+  const book = () => { const h = c.history(), n = h.length; if (n > 17) return null; const o = D.games.filter(g => g.a[n] && h.every((s, i) => g.san[i] === s)).map(g => g.san[n]); return o.length ? o[Math.random() * o.length | 0] : null }
   if (!C.spar) {
     const [bd, panel] = shell(m); const b = new Board(bd, {}); b.set(new Chess().fen(), {})
     const L = LEVELS[S.spar.level - 1]
@@ -148,8 +155,8 @@ export function spar(m, sub) {
     return
   }
   const R = C.spar; you = R.you; lv = LEVELS[R.lv - 1]; c = new Chess(); R.san.forEach(s => c.move(s))
-  const [bd, panel] = shell(m), b = new Board(bd, { onMove: x => mine(x.san) })
-  const put = (last, live) => b.set(c.fen(), { live, flip: you === 'b', last, slide: !!last })
+  const [bd, panel] = shell(m), b = new Board(bd, { onMove: x => mine(x.san) }); controls(b)
+  const put = (last, live) => { b.set(c.fen(), { live, flip: you === 'b', last, slide: !!last }); if (last) snd('move') }
   const moves = () => { const h = c.history(); return `<p class="score">${h.map((s, i) => (i % 2 ? '' : `<span>${(i >> 1) + 1}.</span> `) + esc(s)).join(' ')}</p>` }
   const say = t => { panel.innerHTML = `<p class="crumb">Level ${lv.n}, ${lv.name} <span>You are ${colour(you)}</span></p><h2 role="status">${t}</h2><ul class="check"><li>What does my opponent want?</li><li>Which of my pieces is worst?</li><li>Can I trade into something better?</li><li>What is the simplest good move?</li></ul><form class="type"><label for="san">Move on the board, or type it</label><div><input id="san" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nf3"><button>Play</button></div></form>${moves()}<div class="row"><button type="button" class="quiet" data-e="back">Take back</button><button type="button" class="quiet" data-e="resign">Resign</button></div>` }
   const keep = () => { R.san = c.history(); st.saveCur() }

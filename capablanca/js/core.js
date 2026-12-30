@@ -4,6 +4,7 @@ import { Board, typed } from './board.js'
 import { scoreMove } from './engine.js'
 import { HABITS, readMove, winp, worstPiece, isEnding, NAME } from './lens.js'
 import * as st from './store.js'
+import { snd, chain, controls, sendBack } from './fx.js'
 
 export const $ = (s, r = document) => r.querySelector(s)
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -13,10 +14,11 @@ export const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`
 export const colour = c => (c === 'w' ? 'White' : 'Black')
 export const D = { games: [], by: {}, endings: [] }
 const get = async p => (await fetch(new URL(p, import.meta.url))).json()
-export async function loadData() {
-  [D.games, D.endings] = await Promise.all([get('../data/games.json'), get('../data/endings.json')])
-  for (const g of D.games) { g.san = g.moves.split(' '); D.by[g.id] = g }
+const add = list => { for (const g of list) { g.san = g.moves.split(' '); g.notes ||= {}; if (!D.by[g.id]) { D.by[g.id] = g; if (!D.games.includes(g)) D.games.push(g) } } }
+export async function loadData() { // the 27 annotated games first, so the board appears at once
+  const [g, e] = await Promise.all([get('../data/games.json'), get('../data/endings.json')]); add(g); D.endings = e
 }
+export const loadRest = () => D.rest ||= get('../data/more.json').then(add).catch(e => { D.rest = null; console.warn('The full collection did not load', e) })
 export function line(g) { // positions and moves of a game, worked out once
   if (!g.fens) { const c = new Chess(); g.fens = [c.fen()]; g.mv = g.san.map(s => { const m = c.move(s); g.fens.push(c.fen()); return { from: m.from, to: m.to, san: m.san, captured: m.captured } }) }
   return g
@@ -46,17 +48,18 @@ async function judge(q, san) {
 export class Ask {
   constructor(boardEl, panel, { next, head = () => '' }) {
     this.panel = panel; this.next = next; this.head = head; this.conf = 2
-    this.board = new Board(boardEl, { onMove: m => this.answer(m.san) })
+    this.board = new Board(boardEl, { onMove: m => this.answer(m.san) }); controls(this.board, true)
     panel.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && this[b.dataset.a]) this[b.dataset.a](b) })
     panel.addEventListener('submit', e => { e.preventDefault(); const t = $('#san', panel), m = this.q && this.phase === 'ask' && typed(this.q.fen, t.value); if (m) this.answer(m.san); else $('#sanmsg', panel).textContent = t.value ? 'That is not a legal move here.' : '' })
   }
   show(q) {
-    this.q = q; this.phase = 'ask'; this.hint = 0; this.conf = 2; this.helped = false
+    this.q = q; this.phase = 'ask'; this.conf = 2; this.tries = 0; this.first = null
     this.board.set(q.fen, { live: true, flip: q.side === 'b', last: q.last, slide: true })
     const end = isEnding(q.fen), who = q.him ? 'What did he play?' : 'What is the best move?'
     this.panel.innerHTML = `${this.head(q)}
       <h2 class="ask"><b class="turn ${q.side}"></b>${colour(q.side)} to move. ${who}</h2>
       ${q.him ? '' : `<p class="soft">From ${esc(q.from)}.</p>`}
+      <p id="say" class="say" role="status"></p>
       <fieldset class="seg"><legend>How sure are you?</legend>${['Guessing', 'Fairly sure', 'Certain'].map((t, i) => `<button type="button" data-a="sure" data-n="${i + 1}" aria-pressed="${i === 1}">${t}</button>`).join('')}</fieldset>
       <form class="type"><label for="san">Move on the board, or type it</label><div><input id="san" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Nf3"><button>Play</button></div><p id="sanmsg" class="warn" role="status"></p></form>
       <div class="hints"><p>Stuck? Ask his four questions.</p><ol>${['What does my opponent want?', 'Which of my pieces is worst?', end ? 'Where does my king belong?' : 'Can I trade into something better?', 'What is the simplest good move?'].map((t, i) => `<li><button type="button" data-a="help" data-n="${i}">${t}</button><span role="status"></span></li>`).join('')}</ol></div>
@@ -64,7 +67,7 @@ export class Ask {
   }
   sure(b) { this.conf = +b.dataset.n; for (const x of b.parentNode.querySelectorAll('button')) x.setAttribute('aria-pressed', x === b) }
   help(b) {
-    const q = this.q, n = +b.dataset.n, out = b.nextElementSibling; let t = ''; this.helped = this.helped || n === 3
+    const q = this.q, n = +b.dataset.n, out = b.nextElementSibling; let t = ''
     if (n === 0) t = q.thr ? `If you did nothing, ${esc(q.thr)} would hurt.` : 'Nothing serious right now. You have a free hand.'
     if (n === 1) { const w = worstPiece(q.fen, q.side); t = w && w.moves > 7 ? 'None stands out. All your pieces are working.' : w ? `The ${NAME[w.type]} on ${w.square}, with ${w.moves ? plural(w.moves, 'move') : 'no moves'}.` : 'You have too few pieces for this to matter.' }
     if (n === 2) {
@@ -74,31 +77,51 @@ export class Ask {
     if (n === 3) { const m = new Chess(q.fen).moves({ verbose: true }).find(x => x.san === q.his); t = m ? `Look at your ${NAME[m.piece]}${m.piece === 'k' || m.piece === 'q' ? '' : ` on ${m.from}`}.` : '' }
     out.innerHTML = t; b.setAttribute('aria-expanded', 'true')
   }
-  give() { this.answer(null) }
+  give() { if (this.phase === 'ask') { if (!this.first) this.log({ v: 0, reply: [] }, 1); this.reveal(null, { v: 0, reply: [] }) } }
+  // only the first answer counts for your numbers and for what comes back later
+  log(res, conf) { this.first = res; st.logAnswer({ v: res.v, conf, tags: this.q.tags }); chain(res.v >= 2) }
   async answer(san) {
     if (this.phase !== 'ask') return
-    this.phase = 'wait'; const q = this.q, c = new Chess(q.fen)
-    if (san) { const m = c.move(san); this.board.set(c.fen(), { flip: q.side === 'b', last: m, slide: true }) }
-    const res = san ? (this.panel.insertAdjacentHTML('beforeend', '<p class="soft" id="wait" role="status">Checking...</p>'), await judge(q, san)) : { v: 0, reply: [] }
-    if (this.q !== q || this.phase !== 'wait') return
-    if (this.helped && res.v === 3) res.v = 3
-    this.res = res; this.san = san
-    st.logAnswer({ v: res.v, conf: san ? this.conf : 1, tags: q.tags })
-    const him = q.him ? 'He' : 'The engine', hm = new Chess(q.fen).move(q.his), gm = san && new Chess(q.fen).move(san)
-    this.board.set(q.fen, { flip: q.side === 'b', arrows: [...(gm && res.v < 3 ? [{ from: gm.from, to: gm.to, kind: 'mine' }] : []), { from: hm.from, to: hm.to, kind: 'his' }], last: null })
-    const title = !san ? (q.him ? 'This was his move' : 'This was the move') : ['There is better', 'Playable', 'Just as good', q.him ? 'That is his move' : 'That is the move'][res.v]
-    const say = !san ? `${him} played <b>${esc(q.his)}</b>.`.replace('The engine played', 'The best move is')
-      : res.v === 3 ? `<b>${esc(q.his)}</b>.`
-        : `You chose <b>${esc(san)}</b>. ${q.him ? 'He played' : 'Best is'} <b>${esc(q.his)}</b>.` + (res.v === 0 && res.reply.length ? ` Your move allows ${res.reply.slice(0, 2).map(esc).join(' ')}.` : '')
+    this.phase = 'wait'; const q = this.q, c = new Chess(q.fen), m = c.move(san), here = () => this.q === q && this.phase === 'wait' && document.contains(this.board.host)
+    this.board.set(c.fen(), { last: m, slide: true }); snd('move')
+    const slow = setTimeout(() => this.say('Checking...', ''), 350), res = await judge(q, san); clearTimeout(slow)
+    if (!here()) return
+    if (!this.first) this.log(res, this.conf)
+    if (res.v >= 2) return this.reveal(san, res)
+    this.tries++
+    const path = [m], fens = [q.fen, c.fen()]
+    if (res.reply[0]) { path.push(c.move(res.reply[0])); fens.push(c.fen()) }
+    const why = res.v === 1 ? `<b>${esc(san)}</b> is playable, but there is something stronger.` : `<b>${esc(san)}</b> ${res.reply[0] ? `runs into <b>${esc(res.reply[0])}</b>.` : 'loses ground.'}`
+    this.say(why, 'no')
+    if (!await sendBack(this.board, fens, path, here)) return
+    if (this.tries >= 3) return this.reveal(null, res)
+    // each miss brings a stronger hint
+    const his = new Chess(q.fen).move(q.his), two = this.tries === 2
+    this.board.set(q.fen, { live: true, last: null, marks: two ? { [his.from]: 'look' } : {} })
+    const b = this.panel.querySelector(`[data-a=help][data-n="${two ? 3 : 0}"]`); if (b) this.help(b)
+    this.say(`${why} ${two ? 'Last try. The piece to move is glowing.' : 'Try again.'}`, 'no'); this.phase = 'ask'
+    const box = $('#san', this.panel); if (box) box.value = ''
+  }
+  say(t, kind) { const e = $('#say', this.panel); if (e) { e.className = 'say ' + kind; e.innerHTML = t } }
+  reveal(san, res) {
+    const q = this.q; this.res = this.first
+    const him = q.him ? 'He' : 'The engine', after = new Chess(q.fen), hm = after.move(q.his), gm = san && new Chess(q.fen).move(san), hit = san && res.v === 3
+    if (hit) { this.board.set(after.fen(), { last: hm }); this.board.flash('ok'); this.board.ring(hm.to, 'ok'); this.board.reach(hm.to); snd('ok', st.S_().chain?.now || 1) }
+    else {
+      this.board.set(q.fen, { arrows: [...(gm ? [{ from: gm.from, to: gm.to, kind: 'mine' }] : []), { from: hm.from, to: hm.to, kind: 'his' }] })
+      if (san) { this.board.flash('ok'); this.board.ring(gm.to, 'ok'); snd('ok', st.S_().chain?.now || 1) }
+      setTimeout(() => { if (this.q === q && this.phase !== 'ask' && this.phase !== 'next' && document.contains(this.board.host)) { this.board.set(after.fen(), { last: hm, slide: true }); this.board.reach(hm.to) } }, san ? 1500 : 900)
+    }
+    const nth = this.tries ? ` on try ${this.tries + 1}` : ''
+    const title = !san ? (q.him ? 'This was his move' : 'This was the move') : res.v === 3 ? (nth ? 'Found it' + nth : q.him ? 'That is his move' : 'That is the move') : 'Just as good' + nth
+    const say = !san ? `${him} played <b>${esc(q.his)}</b>.`.replace('The engine played', 'The best move is') : res.v === 3 ? `<b>${esc(q.his)}</b>.` : `You chose <b>${esc(san)}</b>. ${q.him ? 'He played' : 'Best is'} <b>${esc(q.his)}</b>.`
     const cp = q.list.find(x => x[0] === q.his)?.[1] ?? 0, read = readMove(q.fen, q.his, { cp, thr: q.stops })
-    const why = q.tags.length && (res.v < 3 || q.quiz || q.note)
-    this.ideas = read.notes
-    const facts = () => `${q.note ? `<p class="note">${esc(q.note)}</p>` : ''}${read.notes.length ? `<ul class="facts">${read.notes.map(n => `<li>${esc(q.him ? n : n.replace(/^He /, 'It '))}</li>`).join('')}</ul>` : ''}`
-    this.facts = facts
+    const why = q.tags.length && (this.first.v < 3 || q.quiz || q.note)
+    this.facts = () => `${q.note ? `<p class="note">${esc(q.note)}</p>` : ''}${read.notes.length ? `<ul class="facts">${read.notes.map(n => `<li>${esc(q.him ? n : n.replace(/^He /, 'It '))}</li>`).join('')}</ul>` : ''}`
     const opts = why ? shuffle([q.tags[0], ...shuffle(HABITS.map(h => h.id).filter(id => !q.tags.includes(id))).slice(0, 2)]) : []
     this.panel.innerHTML = `${this.head(q)}
-      <div class="verdict v${res.v}" role="status"><h2>${title}</h2><p>${say}</p></div>
-      ${why ? `<div class="why"><h3>Why does ${esc(q.his)} work?</h3><p class="soft">Say it to yourself first, then pick the main idea.</p>${opts.map(id => `<button type="button" data-a="because" data-n="${id}">${habit(id).name}</button>`).join('')}</div>` : facts()}
+      <div class="verdict v${san ? res.v : 0}" role="status"><h2>${title}</h2><p>${say}</p></div>
+      ${why ? `<div class="why"><h3>Why does ${esc(q.his)} work?</h3><p class="soft">Say it to yourself first, then pick the main idea.</p>${opts.map(id => `<button type="button" data-a="because" data-n="${id}">${habit(id).name}</button>`).join('')}</div>` : this.facts()}
       <button type="button" class="go" data-a="on" ${why ? 'hidden' : ''}>Continue</button>`
     this.phase = why ? 'why' : 'done'; if (!why) $('.go', this.panel).focus({ preventScroll: true })
   }

@@ -4,7 +4,8 @@ import fs from 'fs'; import { spawn } from 'child_process'; import os from 'os'
 import { parsePgn, replay } from './pgn.mjs'
 import { readMove, winp, flipped } from '../js/lens.js'
 import { Chess } from '../vendor/chess.js'
-const SF = process.env.STOCKFISH || '/usr/games/stockfish', DEPTH = +(process.env.DEPTH || 16)
+// LIGHT=1 is for big collections: four candidate moves and no running score. ENGINES sets how many run at once.
+const SF = process.env.STOCKFISH || '/usr/games/stockfish', DEPTH = +(process.env.DEPTH || 16), LIGHT = !!process.env.LIGHT
 const [pgn = 'tools/games.pgn', out = 'data/games.json'] = process.argv.slice(2)
 const notes = fs.existsSync('tools/notes.json') ? JSON.parse(fs.readFileSync('tools/notes.json', 'utf8')) : {}
 const cacheFile = process.env.CACHE || '', cache = cacheFile && fs.existsSync(cacheFile) ? JSON.parse(fs.readFileSync(cacheFile, 'utf8')) : {}
@@ -42,7 +43,7 @@ async function doGame(e, g) {
   const { moves, fens, end } = replay(g.tokens), side = /Capablanca/.test(g.h.White) ? 'w' : 'b'
   const ev = [], a = {}, t = {}, thr = {}
   for (let i = 0; i < moves.length; i++) {
-    const mine = moves[i].color === side, L = await e.go(fens[i], mine ? 5 : 1, DEPTH)
+    const mine = moves[i].color === side, L = await e.go(fens[i], mine ? (LIGHT ? 4 : 5) : 1, DEPTH)
     ev.push(Math.round((moves[i].color === 'w' ? 1 : -1) * (L[0]?.cp ?? 0)))
     if (!mine) continue
     const list = L.map(x => [san(fens[i], x.pv[0]), x.cp])
@@ -78,10 +79,10 @@ async function doGame(e, g) {
     return winp(L[0][1]) - winp(his) < 1.5 && winp(his) - winp(rest) > 7
   })
   return { id: g.h.Id, white: g.h.White, black: g.h.Black, event: g.h.Event, year: +g.h.Year || +(g.h.Date || '').slice(0, 4) || 0, result: g.h.Result, opening: g.h.Opening || g.h.ECO || '', side,
-    title: n.title || '', intro: n.intro || '', lesson: n.lesson || '', moves: moves.map(m => m.san).join(' '), notes: byPly(n.notes, moves, g.h.Id), ev, a, t, thr, quiz }
+    title: n.title || '', intro: n.intro || '', lesson: n.lesson || '', moves: moves.map(m => m.san).join(' '), notes: byPly(n.notes, moves, g.h.Id), ...(LIGHT ? {} : { ev }), a, t, thr, quiz }
 }
 
-const games = parsePgn(fs.readFileSync(pgn, 'utf8')), res = [], N = Math.min(os.cpus().length, games.length); let next = 0
+const games = parsePgn(fs.readFileSync(pgn, 'utf8')), res = [], N = Math.min(+process.env.ENGINES || os.cpus().length, games.length); let next = 0
 await Promise.all(Array.from({ length: N }, async () => {
   const e = new Engine()
   while (next < games.length) { const i = next++; try { res[i] = await doGame(e, games[i]) } catch (err) { console.log('skip', games[i].h.Id || i, err.message) } }
@@ -92,4 +93,4 @@ fs.writeFileSync(out, '[\n' + list.map(g => JSON.stringify(g)).join(',\n') + '\n
 if (cacheFile) fs.writeFileSync(cacheFile, JSON.stringify(cache))
 console.log(`${list.length} games, ${list.reduce((s, g) => s + Object.keys(g.a).length, 0)} of his moves, ${list.reduce((s, g) => s + g.quiz.length, 0)} quiz positions, ${(fs.statSync(out).size / 1024).toFixed(0)} KB`)
 // big swings are either famous mistakes or transcription slips: list them for a human to check
-for (const g of list) g.ev.forEach((x, i) => { const nx = g.ev[i + 1]; if (nx === undefined) return; const w = i % 2 === 0, d = (w ? 1 : -1) * (winp(x) - winp(nx)); if (d > 22) console.log('swing', g.id, `${(i >> 1) + 1}${w ? '.' : '...'}${g.moves.split(' ')[i]}`, x, '->', nx) })
+if (!LIGHT) for (const g of list) g.ev.forEach((x, i) => { const nx = g.ev[i + 1]; if (nx === undefined) return; const w = i % 2 === 0, d = (w ? 1 : -1) * (winp(x) - winp(nx)); if (d > 22) console.log('swing', g.id, `${(i >> 1) + 1}${w ? '.' : '...'}${g.moves.split(' ')[i]}`, x, '->', nx) })

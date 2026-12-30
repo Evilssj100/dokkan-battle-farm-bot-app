@@ -29,7 +29,7 @@
  },
  "bernstein1914": {
   "title": "The quiet killer on b2",
-  "intro": "Moscow, 1914. An exhibition game with one of the most famous last moves in chess.",
+  "intro": "Moscow, 1914. An exhibition game with one of the most famous last moves in chess. This exhibition game is not in the published collection, so its moves are unconfirmed.",
   "lesson": "Count the defenders of the back rank before you grab anything.",
   "notes": {
    "15b c4": "He gives himself a loose-looking pawn in return for active pieces.",
@@ -159,19 +159,18 @@
  },
  "levenfish1935": {
   "title": "Still dangerous at 46",
-  "intro": "Moscow, 1935. White's knight on b6 cramps Black, and the game ends with a direct attack.",
-  "lesson": "A strong knight on one side makes the attack on the other side work.",
+  "intro": "Moscow, 1935. A sharp opening leaves the black king short of defenders, and he goes straight for it.",
+  "lesson": "When the king's cover is thin, trade off the piece that guards it.",
   "notes": {
-   "13w a5": "The pawn takes the b6-square away from Black for good.",
-   "21w Nb6": "The knight cannot be driven off.",
-   "23w Rc4": "The rook uses the fourth rank to reach the kingside too.",
-   "28w fxe5": "He lets Black attack the queen, because his own attack is faster.",
-   "29w Rc8+": "The rook arrives with check."
+   "17w Qh3": "The queen lines up with h7.",
+   "21w Bxf6": "Takes the defender. Black has to break up the king's cover to recapture.",
+   "22w Nxh6+": "The small combination: the knight comes in with check.",
+   "25w Nxf7": "Another defender's pawn goes, and the king has nowhere quiet to stand."
   }
  },
  "fonaroff1918": {
   "title": "The little combination",
-  "intro": "New York, 1918. A short tactic of the kind he loved. Black's reply on move 18 lets it work.",
+  "intro": "New York, 1918. A short tactic of the kind he loved. Black's reply on move 18 lets it work. This exhibition game is not in the published collection, so its moves are unconfirmed.",
   "lesson": "See the final fork first, then look for the moves that reach it.",
   "notes": {
    "13w Nf5": "The knight's best square, near the king.",
@@ -183,7 +182,7 @@
  },
  "villegas1914": {
   "title": "Offering the queen",
-  "intro": "Buenos Aires, 1914. He offers his queen twice. The second time a pawn does the talking.",
+  "intro": "Buenos Aires, 1914. He offers his queen twice. The second time a pawn does the talking. This exhibition game is not in the published collection, so its moves are unconfirmed.",
   "lesson": "A far-advanced passed pawn makes tactics appear.",
   "notes": {
    "17w Ne5": "His queen on e3 can be attacked. He has seen further.",

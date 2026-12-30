@@ -24,24 +24,31 @@ browsers block modules and workers on `file://`.
 | `js/memory.js` | Snapshot, blindfold, by heart, word route, flash cards |
 | `js/pages.js` | Habits, progress, and the research behind the design |
 | `js/lens.js` | Rules that name the idea behind a move |
+| `js/fx.js` | Sounds, the run counter, and sending a wrong move back |
 | `js/store.js` | Saved progress |
 | `data/` | Generated: games with engine scores, and endings |
 | `tools/` | Source games and notes, and the scripts that generate `data/` |
 
-## Add games
+## Rebuild the games
 
-The scripts need Node and Stockfish at `/usr/games/stockfish`.
+The scripts need Node and Stockfish at `/usr/games/stockfish`. Any game with an illegal move is skipped and reported.
 
-    node tools/build.mjs tools/games.pgn data/games.json
-    node tools/endings.mjs
+    node tools/build.mjs                       # the 27 annotated games -> data/games.json
+    node tools/endings.mjs                     # data/endings.json
 
-`build.mjs` rejects any game with an illegal move and scores every position.
-The 27 games in `tools/games.pgn` were typed in from memory, then checked for legality and against
-the engine. They have not been compared with a published collection.
+The full collection (`data/more.json`) comes from https://www.pgnmentor.com/players/Capablanca.zip:
+
+    node tools/collection.mjs Capablanca.pgn parts 4
+    LIGHT=1 DEPTH=12 ENGINES=1 node tools/build.mjs parts/part0.pgn parts/out0.json   # and part1 to part3
+    node tools/merge.mjs data/more.json parts/out*.json
+
+Of the 27 annotated games, 24 match that collection move for move. Three 1914 and 1918 exhibition games
+(Bernstein, Villegas, Fonaroff) are not in it, so their moves are unconfirmed.
 
 ## Credits and licences
 
 - Stockfish.js 10 (`vendor/stockfish.js`), GNU GPL v3. Source: https://github.com/niklasf/stockfish.js
 - chess.js (`vendor/chess.js`), BSD 2-Clause.
 - Piece drawings (`vendor/pieces.svg`) by Colin M.L. Burnett (Cburnett), CC BY-SA 3.0.
+- Game collection: PGN Mentor.
 - Fonts: Jost and Figtree, loaded from Google Fonts, SIL Open Font License.

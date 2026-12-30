@@ -17,6 +17,7 @@ const blank = () => ({
   cards: {},     // your own flash cards: id -> {q,a,b,d,t,gone}
   journal: {},   // day -> {recall, first, t}
   ratings: {},   // id -> {day, site, r, t, gone}
+  chain: { now: 0, best: 0 }, // right first answers in a row
   spar: { level: 2, w: 0, l: 0, d: 0, t: 0 },
   games: {},     // finished guess-the-move games: id -> {best, n, t}
 })
@@ -39,6 +40,7 @@ function merge(a, b) {
   for (const k of ['snap', 'blind', 'words']) o.gym = { ...o.gym, [k]: Math.max(a.gym?.[k] || 0, b.gym?.[k] || 0) || blank().gym[k] }
   o.palace = (b.palace?.t || 0) > (a.palace?.t || 0) ? b.palace : a.palace
   o.spar = (b.spar?.t || 0) > (a.spar?.t || 0) ? b.spar : a.spar
+  o.chain = { now: a.chain?.now || 0, best: Math.max(a.chain?.best || 0, b.chain?.best || 0) }
   o.prior = Math.max(a.prior || 0, b.prior || 0)
   return o
 }

@@ -6,7 +6,7 @@ export function habits(m, id) {
   const h = habit(id), S = st.S_()
   if (h) {
     setArea('recall')
-    const keys = shuffle(D.games.flatMap(g => Object.entries(g.t).filter(([p, t]) => t.includes(id) && (+p >= 14 || id === 'develop')).map(([p]) => `${g.id}:${p}`)).filter(k => { const q = fromKey(k), v = q.list.find(x => x[0] === q.his)[1]; return q.list[0][1] - v <= 30 })).slice(0, 6)
+    const keys = shuffle(D.games.flatMap(g => Object.entries(g.t).filter(([p, t]) => t.includes(id) && (+p >= 14 || id === 'develop')).map(([p]) => `${g.id}:${p}`)).filter(k => { const i = k.lastIndexOf(':'), g = D.by[k.slice(0, i)], p = k.slice(i + 1), L = g.a[p]; return L[0][1] - L.find(x => x[0] === g.san[p])[1] <= 30 })).slice(0, 6)
     return void drill(m, keys, { title: h.name, schedule: true, finish: ok => `<h2>${ok} of ${keys.length}</h2><p>${h.rule}</p><a class="btn go" href="#habits">All habits</a>` })
   }
   const rate = x => S.habits[x.id] ? S.habits[x.id][1] / S.habits[x.id][0] : null, weak = HABITS.filter(x => (S.habits[x.id]?.[0] || 0) >= 5).sort((a, b) => rate(a) - rate(b))[0]
@@ -45,6 +45,7 @@ export function progress(m) {
 export function method(m) {
   const R = [
     ['You explain, not only guess', 'Adults learning chess who predicted moves and explained them understood more and won more test games. Predicting alone was no better than watching.', 'de Bruin, Rikers and Schmidt, 2007', 'https://repub.eur.nl/pub/66197'],
+    ['A wrong move goes back', 'You see the reply that punishes it, the piece returns, and you try again with a stronger hint each time. Getting an answer yourself beats being shown it, as long as you find out what was right.', 'Dunlosky, 2013', 'https://www.aft.org/ae/fall2013/dunlosky'],
     ['Missed positions come back later', 'Testing yourself and spreading practice out were the two best-rated study methods in a large review. The gaps here grow from 1 day to 150.', 'Dunlosky, 2013', 'https://www.aft.org/ae/fall2013/dunlosky'],
     ['You rest in the middle', 'Quiet rest right after learning reduces forgetting. The effect is small to medium, and smaller in young adults.', 'Meta-analysis of wakeful rest', 'https://www.ncbi.nlm.nih.gov/pmc/articles/PMC12808189/'],
     ['You stop after an hour', 'Short breaks reduce fatigue, and hard thinking may need longer ones. No study fixes a perfect session length. An hour is short enough to do well and repeat tomorrow.', 'Albulescu and others, 2022', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9432722/'],
@@ -54,5 +55,5 @@ export function method(m) {
     ['The word route', 'Ordinary adults trained this way for six weeks came close to memory champions on word lists, and kept most of it four months later.', 'Dresler and others, 2017', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC5439266/'],
     ['What it will not do', 'Reviews find that chess and memory training rarely improve unrelated skills. What you can take elsewhere is the way of learning: test yourself, explain, space it out, rest. Your cards is there for that.', 'Sala and Gobet, 2017', 'https://livrepository.liverpool.ac.uk/3030311/']]
   m.innerHTML = `<div class="page"><h1>Why it is built this way</h1><ul class="habits">${R.map(([t, x, s, u]) => `<li><h2>${t}</h2><p>${x}</p><p class="soft">${u ? `<a href="${u}">${s}</a>` : s}</p></li>`).join('')}</ul>
-    <h2>About the moves</h2><p>${plural(D.games.length, 'game')} are loaded. Every move was replayed for legality and scored with Stockfish 16. The labels for ideas come from simple rules, so now and then a label will miss the point. The engine you play is Stockfish, compiled to JavaScript by Niklas Fiekas and released under the GNU GPL v3 (<a href="https://github.com/niklasf/stockfish.js">source</a>). Move rules by chess.js. Piece drawings by Cburnett, CC BY-SA 3.0.</p></div>`
+    <h2>About the moves</h2><p>${plural(D.games.length, 'game')} are loaded, most of them from the Capablanca file at <a href="https://www.pgnmentor.com/files.html">PGN Mentor</a>. Every move was replayed for legality and scored with Stockfish 16. Three famous exhibition games are not in that file and are marked as unconfirmed. The labels for ideas come from simple rules, so now and then a label will miss the point. The engine you play is Stockfish, compiled to JavaScript by Niklas Fiekas and released under the GNU GPL v3 (<a href="https://github.com/niklasf/stockfish.js">source</a>). Move rules by chess.js. Piece drawings by Cburnett, CC BY-SA 3.0.</p></div>`
 }

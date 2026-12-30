@@ -27,6 +27,7 @@ export class Board {
   // put a position on the board. live: may the user move? last: {from,to} to mark (and slide)
   set(fen, { live = false, flip = this.flip, last = null, slide = false, hide = false, arrows = [], marks = {} } = {}) {
     if (flip !== this.flip) { this.flip = flip; this.grid() }
+    if (fen === this.fen) slide = false // already there: do not play the same move twice
     this.fen = fen; this.live = live; this.sel = null; this.promo.hidden = true; this.chess = fen && !hide ? new Chess(fen, { skipValidation: true }) : null
     for (const sq in this.el) { const e = this.el[sq]; e.querySelector('.pc')?.remove(); e.className = 'sq ' + (e.classList.contains('dk') ? 'dk' : 'lt') + (last && (sq === last.from || sq === last.to) ? ' last' : '') + (marks[sq] ? ' ' + marks[sq] : '') }
     let say = []
@@ -36,12 +37,27 @@ export class Board {
       if (slide && last && !calm.matches) this.slide(last.from, last.to)
     }
     this.host.setAttribute('aria-label', hide ? 'Hidden chessboard' : 'Chessboard. ' + (say.length <= 12 ? say.join(', ') : 'Move pieces by dragging, tapping, arrow keys and Enter, or type a move in the panel.'))
-    this.arrows(arrows)
+    this.arrows(arrows); this.paintControl()
   }
-  slide(from, to) {
+  slide(from, to, ms = 190) {
     const p = this.el[to].querySelector('.pc'); if (!p) return
     const a = this.el[from].getBoundingClientRect(), b = this.el[to].getBoundingClientRect()
-    p.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: 'none' }], { duration: 190, easing: 'ease-out' })
+    p.animate([{ transform: `translate(${a.left - b.left}px,${a.top - b.top}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.2,.8,.3,1)' })
+  }
+  // a ring that opens on one square: 'ok' or 'no'
+  ring(sq, kind) { const r = document.createElement('span'); r.className = 'ring ' + kind; this.el[sq].append(r); setTimeout(() => r.remove(), 900) }
+  // the whole board reacts for a moment
+  flash(kind) { const c = this.host.parentNode.classList; c.remove('f-ok', 'f-no'); void this.host.offsetWidth; c.add('f-' + kind); setTimeout(() => c.remove('f-' + kind), 700) }
+  // light up everything the piece on this square now reaches, nearest squares first
+  reach(sq) {
+    if (!this.chess) return; const p = this.chess.get(sq); if (!p) return
+    const f = F.indexOf(sq[0]), r = +sq[1]
+    for (const to in this.el) if (this.chess.attackers(to, p.color).includes(sq)) { const d = Math.max(Math.abs(F.indexOf(to[0]) - f), Math.abs(to[1] - r)); const g = document.createElement('span'); g.className = 'glow'; g.style.animationDelay = calm.matches ? '0ms' : d * 70 + 'ms'; this.el[to].append(g); setTimeout(() => g.remove(), 2600) }
+  }
+  // tint each square for the side that controls it
+  paintControl() {
+    const me = this.flip ? 'b' : 'w', on = this.ctl && this.chess
+    for (const sq in this.el) { const n = on ? this.chess.attackers(sq, me).length - this.chess.attackers(sq, me === 'w' ? 'b' : 'w').length : 0; this.el[sq].style.setProperty('--ctl', n ? `rgb(${n > 0 ? '0 196 150' : '255 40 80'} / ${Math.min(.68, .2 + Math.abs(n) * .16)})` : 'transparent') }
   }
   xy(sq) { const f = F.indexOf(sq[0]), r = +sq[1]; return this.flip ? [7.5 - f, r - .5] : [f + .5, 8.5 - r] }
   arrows(list) {
